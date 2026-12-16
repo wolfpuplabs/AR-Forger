@@ -150,23 +150,29 @@
     <div id="studio-app" class="min-h-screen flex flex-col">
         <!-- Navbar -->
         <header class="sticky top-0 z-40 glass border-b border-zinc-800/80">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
-                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
                         <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                     </div>
                     <div class="min-w-0">
                         <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-none">ARForge</h1>
-                        <p class="text-[11px] text-zinc-400 hidden sm:block truncate" data-i18n="appSubtitle">Multi-Target Borderless WebAR Studio</p>
+                        <p class="text-[11px] text-zinc-400 hidden md:block truncate" data-i18n="appSubtitle">Multi-Target Borderless WebAR Studio</p>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-1.5 sm:gap-2.5">
+                <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
                     <!-- Language Switcher -->
                     <div class="flex items-center p-0.5 rounded-xl bg-zinc-900 border border-zinc-700/80 text-[11px] font-bold" title="Switch Language">
                         <button type="button" id="lang-btn-en" onclick="setLanguage('en')" class="px-2 py-1.5 rounded-lg bg-indigo-600 text-white transition cursor-pointer">EN</button>
                         <button type="button" id="lang-btn-id" onclick="setLanguage('id')" class="px-2 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 transition cursor-pointer">ID</button>
                     </div>
+
+                    <!-- New Project Button (Always Visible) -->
+                    <button type="button" onclick="createNewProject()" class="py-2 px-2.5 sm:px-3.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer shrink-0" data-i18n-title="newProjectTitle" title="Start a new blank AR project">
+                        <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <span data-i18n="newProjectBtn">New Project</span>
+                    </button>
 
                     <button type="button" onclick="openGitHubSettingsModal()" class="py-2 px-2.5 sm:px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 cursor-pointer" data-i18n-title="ghSettingsTitle" title="GitHub Auto-Upload Settings">
                         <span id="gh-nav-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
@@ -175,16 +181,17 @@
 
                     <button type="button" onclick="openProjectsModal()" class="py-2 px-2.5 sm:px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 cursor-pointer">
                         <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
-                        <span class="hidden md:inline" data-i18n="navProjects">Projects</span>
+                        <span class="hidden lg:inline" data-i18n="navProjects">Projects</span>
                         <span id="cloud-count-badge" class="px-1.5 py-0.5 rounded-md bg-zinc-800 text-[10px] text-zinc-300 font-mono">0</span>
                     </button>
 
-                    <button type="button" onclick="openShareModal()" class="py-2 px-2.5 sm:px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 sm:gap-2 cursor-pointer">
+                    <button type="button" onclick="openShareModal()" class="py-2 px-2.5 sm:px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 cursor-pointer">
                         <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-                        <span data-i18n="navShare">Share & QR</span>
+                        <span class="hidden sm:inline" data-i18n="navShare">Share & QR</span>
+                        <span class="sm:hidden">QR</span>
                     </button>
 
-                    <button type="button" onclick="launchARViewer()" class="py-2 px-3 sm:px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs sm:text-sm font-semibold transition shadow-lg shadow-indigo-600/25 flex items-center gap-1.5 sm:gap-2 cursor-pointer">
+                    <button type="button" onclick="launchARViewer()" class="py-2 px-3 sm:px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs sm:text-sm font-semibold transition shadow-lg shadow-indigo-600/25 flex items-center gap-1.5 cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                         <span data-i18n="navStartAr">Start AR</span>
                     </button>
@@ -350,6 +357,20 @@
                         </div>
                     </div>
 
+                    <!-- Asset Loading Indicator Box (Tab 2) -->
+                    <div id="asset-loading-box" class="hidden p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex flex-col gap-2">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="flex items-center gap-2 font-semibold text-indigo-300">
+                                <span class="w-3.5 h-3.5 rounded-full border-2 border-indigo-400/30 border-t-indigo-400 animate-spin shrink-0"></span>
+                                <span id="asset-loading-label">Loading asset...</span>
+                            </span>
+                            <span id="asset-loading-pct" class="font-mono text-indigo-200">...</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                            <div id="asset-loading-bar" class="h-full bg-indigo-500 transition-all duration-200" style="width: 35%"></div>
+                        </div>
+                    </div>
+
                     <!-- 3D Animation Selector & Autoplay Box (Automatically shown when .glb/.gltf has animations) -->
                     <div id="anim-3d-controls-box" class="hidden p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex flex-col gap-3">
                         <div class="flex items-center justify-between gap-2">
@@ -466,6 +487,13 @@
                         </span>
                     </div>
 
+                    <!-- Stage Asset Loading Overlay -->
+                    <div id="stage-asset-loading" class="hidden absolute inset-0 z-20 bg-zinc-950/75 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center pointer-events-none">
+                        <div class="w-10 h-10 rounded-full border-4 border-indigo-500/30 border-t-indigo-500 animate-spin mb-3"></div>
+                        <div id="stage-asset-loading-title" class="text-xs sm:text-sm font-bold text-white">Loading Asset...</div>
+                        <div id="stage-asset-loading-sub" class="text-[11px] text-zinc-400 mt-1 max-w-xs truncate">Preparing 3D mesh & textures</div>
+                    </div>
+
                     <div id="studio-preview-container" class="flex-1 w-full h-full min-h-[380px] cursor-grab active:cursor-grabbing relative bg-[#0c0c10]"></div>
 
                     <div class="p-4 border-t border-zinc-800/80 bg-zinc-950/70 flex flex-wrap items-center justify-between gap-3 relative z-10">
@@ -537,14 +565,20 @@
     <!-- ==================== SAVED PROJECTS MODAL ==================== -->
     <div id="projects-modal" class="hidden fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-zinc-700/80 max-h-[88vh] flex flex-col">
-            <div class="flex items-center justify-between mb-4">
-                <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <div class="min-w-0">
                     <h2 class="text-lg font-bold text-white" data-i18n="projectsModalTitle">Saved AR Projects</h2>
-                    <p id="cloud-user-status" class="text-[11px] text-zinc-400 mt-0.5">Checking storage...</p>
+                    <p id="cloud-user-status" class="text-[11px] text-zinc-400 mt-0.5 truncate">Checking storage...</p>
                 </div>
-                <button type="button" onclick="closeProjectsModal()" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="createNewProject()" class="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition flex items-center gap-1 cursor-pointer">
+                        <span>+</span>
+                        <span data-i18n="newProjectBtn">New Project</span>
+                    </button>
+                    <button type="button" onclick="closeProjectsModal()" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
             </div>
 
             <div id="cloud-projects-list" class="flex-1 overflow-y-auto flex flex-col gap-2.5 pr-1 min-h-[160px]">
@@ -692,6 +726,7 @@
 
     <!-- Hidden Media Elements (Studio + Dynamic AR Media Pool for Multi-Target) -->
     <video id="studio-video-player" loop playsinline webkit-playsinline muted crossorigin="anonymous" class="hidden"></video>
+    <audio id="studio-audio-probe" preload="metadata" crossorigin="anonymous" class="hidden"></audio>
     <img id="studio-360-tex" alt="Studio 360 Texture" crossorigin="anonymous" class="hidden" />
     <div id="ar-media-pool" class="hidden"></div>
 
@@ -705,6 +740,10 @@
         const I18N = {
             en: {
                 appSubtitle: 'Multi-Target Borderless WebAR Studio',
+                newProjectBtn: 'New Project',
+                newProjectTitle: 'Start a new blank AR project',
+                confirmNewProject: 'Start a new project? Unsaved changes in the current project will be cleared.',
+                toastNewProjectCreated: 'Started a new AR project!',
                 ghSettingsTitle: 'GitHub Auto-Upload Settings',
                 navProjects: 'Projects',
                 navShare: 'Share & QR',
@@ -757,6 +796,17 @@
                 demo360Name: 'Built-in 360° Panorama Demo',
                 uploadAssetHint: 'Max. 25 MB for GitHub Repo auto-upload',
                 assetUrlLabel: 'Or Paste Public Asset URL',
+                // Asset Loading UI strings
+                loadingFileReading: 'Reading file...',
+                loadingAsset3dTitle: 'Loading 3D Model...',
+                loadingAsset3dSub: 'Parsing geometry, materials & animations',
+                loadingAssetVideoTitle: 'Loading Video...',
+                loadingAssetVideoSub: 'Buffering video stream & aspect ratio',
+                loadingAssetAudioTitle: 'Loading Audio...',
+                loadingAssetAudioSub: 'Decoding audio track',
+                loadingAsset360Title: 'Loading 360° Photo...',
+                loadingAsset360Sub: 'Preparing equirectangular texture',
+                toastAssetLoadError: 'Failed to load asset. Check file format, URL, or CORS.',
                 anim3dTitle: '3D Animation Controls',
                 animCountFmt: '{count} Animation(s)',
                 selectAnimLabel: 'Select Animation Clip',
@@ -838,7 +888,7 @@
                 toastTargetAdded: 'Target {num} added! Upload its target image and content.',
                 toastFillGhFields: 'Please fill in Username, Repository Name, and Personal Access Token.',
                 toastGhConnected: 'GitHub Repo {owner}/{repo} connected!',
-                toastGhTokenCleared: 'GitHub token cleared from this browser.',
+                toastGhTokenCleared: 'Token cleared from this browser.',
                 toastEnterGhFirst: 'Please enter your GitHub Token first (one-time setup).',
                 toastFileTooLarge: 'Target {num} content exceeds 25 MB. Please compress the file first.',
                 toastGhUploadSuccess: 'Success! 1 QR Code can now scan {count} target(s).',
@@ -878,6 +928,10 @@
             },
             id: {
                 appSubtitle: 'Studio WebAR Multi-Target Tanpa Bingkai',
+                newProjectBtn: 'Proyek Baru',
+                newProjectTitle: 'Mulai proyek AR baru yang kosong',
+                confirmNewProject: 'Mulai proyek baru? Perubahan yang belum disimpan pada proyek saat ini akan dihapus.',
+                toastNewProjectCreated: 'Proyek AR baru dimulai!',
                 ghSettingsTitle: 'Pengaturan Auto-Upload GitHub',
                 navProjects: 'Proyek',
                 navShare: 'Share & QR',
@@ -930,6 +984,17 @@
                 demo360Name: 'Demo Panorama 360° Bawaan',
                 uploadAssetHint: 'Maks. 25 MB untuk auto-upload ke GitHub Repo',
                 assetUrlLabel: 'Atau Tempel URL Aset Publik',
+                // Asset Loading UI strings
+                loadingFileReading: 'Membaca file...',
+                loadingAsset3dTitle: 'Memuat Model 3D...',
+                loadingAsset3dSub: 'Memproses geometri, material & animasi',
+                loadingAssetVideoTitle: 'Memuat Video...',
+                loadingAssetVideoSub: 'Menyiapkan video & rasio layar',
+                loadingAssetAudioTitle: 'Memuat Audio...',
+                loadingAssetAudioSub: 'Memproses trek audio',
+                loadingAsset360Title: 'Memuat Foto 360°...',
+                loadingAsset360Sub: 'Menyiapkan tekstur panorama',
+                toastAssetLoadError: 'Gagal memuat aset. Periksa format file, URL, atau izin CORS.',
                 anim3dTitle: 'Kontrol Animasi 3D',
                 animCountFmt: '{count} Animasi',
                 selectAnimLabel: 'Pilih Klip Animasi',
@@ -1352,8 +1417,8 @@
                 localAssetTooLarge: false,
 
                 // 3D Animation Settings
-                availableAnimations: [], // [{ index, name, duration }]
-                animClip: '',            // '' = first clip, '__all__' = all clips, or clip name
+                availableAnimations: [],
+                animClip: '',
                 animAutoplay: true,
 
                 transform: {
@@ -1425,6 +1490,153 @@
         let cloudProjectsCache = [];
 
         /* =====================================================================
+           2B. ASSET LOADING UI HELPERS
+        ===================================================================== */
+        let assetLoadingTimeoutId = null;
+
+        function showAssetLoadingUI(contentType, labelOverride = null, pctValue = null) {
+            const box = document.getElementById('asset-loading-box');
+            const labelEl = document.getElementById('asset-loading-label');
+            const pctEl = document.getElementById('asset-loading-pct');
+            const barEl = document.getElementById('asset-loading-bar');
+
+            const stageOverlay = document.getElementById('stage-asset-loading');
+            const stageTitle = document.getElementById('stage-asset-loading-title');
+            const stageSub = document.getElementById('stage-asset-loading-sub');
+
+            const titleMap = {
+                '3d': t('loadingAsset3dTitle'),
+                'video': t('loadingAssetVideoTitle'),
+                'audio': t('loadingAssetAudioTitle'),
+                '360': t('loadingAsset360Title')
+            };
+            const subMap = {
+                '3d': t('loadingAsset3dSub'),
+                'video': t('loadingAssetVideoSub'),
+                'audio': t('loadingAssetAudioSub'),
+                '360': t('loadingAsset360Sub')
+            };
+
+            const titleTxt = labelOverride || titleMap[contentType] || t('loadingAsset3dTitle');
+            const subTxt = subMap[contentType] || '';
+
+            if (box) box.classList.remove('hidden');
+            if (labelEl) labelEl.textContent = titleTxt;
+            if (pctEl) pctEl.textContent = pctValue !== null ? `${pctValue}%` : '...';
+            if (barEl) barEl.style.width = pctValue !== null ? `${pctValue}%` : '65%';
+
+            if (stageOverlay) stageOverlay.classList.remove('hidden');
+            if (stageTitle) stageTitle.textContent = titleTxt;
+            if (stageSub) stageSub.textContent = subTxt;
+
+            // Safety auto-timeout after 45s so UI never locks indefinitely on broken network
+            if (assetLoadingTimeoutId) clearTimeout(assetLoadingTimeoutId);
+            assetLoadingTimeoutId = setTimeout(() => {
+                hideAssetLoadingUI();
+            }, 45000);
+        }
+
+        function hideAssetLoadingUI() {
+            if (assetLoadingTimeoutId) {
+                clearTimeout(assetLoadingTimeoutId);
+                assetLoadingTimeoutId = null;
+            }
+            const box = document.getElementById('asset-loading-box');
+            const stageOverlay = document.getElementById('stage-asset-loading');
+            if (box) box.classList.add('hidden');
+            if (stageOverlay) stageOverlay.classList.add('hidden');
+        }
+
+        /* =====================================================================
+           2C. NEW PROJECT RESET HANDLER
+        ===================================================================== */
+        function hasUnsavedWorkInCurrentProject() {
+            if (appState.targets.length > 1) return true;
+            const tgt = appState.targets[0];
+            if (!tgt) return false;
+            return !!(
+                tgt.targetImageDataUrl ||
+                tgt.targetImageUrl ||
+                tgt.assetUrl ||
+                tgt.isLocalAsset ||
+                appState.targetMindUrl
+            );
+        }
+
+        function createNewProject() {
+            if (hasUnsavedWorkInCurrentProject()) {
+                if (!window.confirm(t('confirmNewProject'))) {
+                    return;
+                }
+            }
+
+            hideAssetLoadingUI();
+
+            // Revoke existing blob URLs to prevent memory leaks
+            appState.targets.forEach(tgt => {
+                if (tgt.isLocalAsset && tgt.assetUrl && tgt.assetUrl.startsWith('blob:')) {
+                    URL.revokeObjectURL(tgt.assetUrl);
+                }
+            });
+            if (appState.compiledMindBlobUrl && appState.compiledMindBlobUrl.startsWith('blob:')) {
+                URL.revokeObjectURL(appState.compiledMindBlobUrl);
+            }
+
+            // Reset studio video & audio players
+            const studioVid = document.getElementById('studio-video-player');
+            if (studioVid) {
+                studioVid.pause();
+                studioVid.removeAttribute('src');
+                studioVid.load();
+            }
+            const studioAudio = document.getElementById('studio-audio-probe');
+            if (studioAudio) {
+                studioAudio.pause();
+                studioAudio.removeAttribute('src');
+            }
+
+            // Reset global appState
+            appState.projectName = t('defaultProjectName');
+            appState.activeProjectId = null;
+            appState.publishedGitHubConfigPath = '';
+            appState.targets = [createDefaultTargetItem(1)];
+            appState.activeTargetIndex = 0;
+            appState.targetMindUrl = '';
+            appState.compiledMindBlobUrl = null;
+            appState.compiledMindBuffer = null;
+            appState.compiledMindBase64 = null;
+            appState.mindNeedsRecompile = false;
+            appState.isCompilingMind = false;
+            appState.activeFoundTargets = new Set();
+            appState.lastFoundTargetIdx = 0;
+            appState.arFlip180 = false;
+            appState.is360Fullscreen = false;
+
+            // Clear shared URL hash if any
+            if (window.location.hash) {
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+
+            // Hide open modals / progress bars
+            const compileBox = document.getElementById('mind-compile-box');
+            if (compileBox) compileBox.classList.add('hidden');
+            closeProjectsModal();
+            closeShareModal();
+            dismissSharedLauncher();
+
+            // Reset camera orbit & UI
+            studioYaw = 0;
+            studioPitch = -48;
+            studioZoom = 3.2;
+            updateStudioOrbitRig();
+
+            switchEditorTab('marker');
+            syncUIWithActiveTarget();
+            rebuildPreviewContent();
+            showToast(t('toastNewProjectCreated'), 'success');
+        }
+
+        /* =====================================================================
            3. MULTI-TARGET SWITCHER UI & 3D ANIMATION CONTROLS
         ===================================================================== */
         function renderTargetPills() {
@@ -1479,6 +1691,7 @@
             appState.activeTargetIndex = appState.targets.length - 1;
             appState.publishedGitHubConfigPath = '';
             appState.mindNeedsRecompile = true;
+            hideAssetLoadingUI();
             syncUIWithActiveTarget();
             showToast(t('toastTargetAdded', { num: newIdx }), 'info');
         }
@@ -1495,6 +1708,7 @@
             }
             appState.publishedGitHubConfigPath = '';
             appState.mindNeedsRecompile = true;
+            hideAssetLoadingUI();
             syncUIWithActiveTarget();
             compileAllTargetsToMind();
         }
@@ -1502,6 +1716,7 @@
         function switchActiveTarget(idx) {
             if (idx < 0 || idx >= appState.targets.length) return;
             appState.activeTargetIndex = idx;
+            hideAssetLoadingUI();
             syncUIWithActiveTarget();
         }
 
@@ -2307,7 +2522,7 @@
         }
 
         /* =====================================================================
-           7. CONTENT & ASSET MANAGEMENT (PER TARGET)
+           7. CONTENT & ASSET MANAGEMENT (WITH LOADING UI)
         ===================================================================== */
         function selectContentType(type, preserveAsset = false) {
             const tgt = getActiveTarget();
@@ -2360,6 +2575,8 @@
                 URL.revokeObjectURL(tgt.assetUrl);
             }
 
+            showAssetLoadingUI(tgt.contentType, t('loadingFileReading'), 15);
+
             const blobUrl = URL.createObjectURL(file);
             tgt.assetUrl = blobUrl;
             tgt.assetName = file.name;
@@ -2382,12 +2599,29 @@
 
             if (!tgt.localAssetTooLarge) {
                 const reader = new FileReader();
-                reader.onload = (e) => { tgt.localAssetDataUrl = e.target.result; };
+                reader.onprogress = (ev) => {
+                    if (ev.lengthComputable) {
+                        const pct = Math.min(90, Math.max(15, Math.round((ev.loaded / ev.total) * 90)));
+                        showAssetLoadingUI(tgt.contentType, t('loadingFileReading'), pct);
+                    }
+                };
+                reader.onload = (e) => {
+                    tgt.localAssetDataUrl = e.target.result;
+                    showAssetLoadingUI(tgt.contentType, null, 95);
+                    render3DAnimationControlsUI();
+                    rebuildPreviewContent();
+                };
+                reader.onerror = () => {
+                    hideAssetLoadingUI();
+                    showToast(t('toastAssetLoadError'), 'error');
+                };
                 reader.readAsDataURL(file);
+            } else {
+                showAssetLoadingUI(tgt.contentType, null, 85);
+                render3DAnimationControlsUI();
+                rebuildPreviewContent();
             }
 
-            render3DAnimationControlsUI();
-            rebuildPreviewContent();
             showToast(t('toastAssetLoaded', { name: file.name, num: appState.activeTargetIndex + 1 }), 'success');
         }
 
@@ -2401,6 +2635,8 @@
             if (input) input.value = resolved;
 
             const tgt = getActiveTarget();
+            showAssetLoadingUI(tgt.contentType, null, 60);
+
             tgt.assetUrl = resolved;
             tgt.assetName = resolved.split('/').pop().split('?')[0] || 'Public Asset URL';
             tgt.isLocalAsset = false;
@@ -2422,6 +2658,7 @@
         }
 
         function resetToDemoAsset(silent = false) {
+            hideAssetLoadingUI();
             const tgt = getActiveTarget();
             const demoName = getContentDemoName(tgt.contentType);
             tgt.assetUrl = '';
@@ -2477,7 +2714,7 @@
         }
 
         /* =====================================================================
-           9. LIVE STUDIO PREVIEW (100% A-FRAME)
+           9. LIVE STUDIO PREVIEW (100% A-FRAME + ASSET LOADING HOOKS)
         ===================================================================== */
         let isDraggingPreview = false;
         let prevPointer = { x: 0, y: 0 };
@@ -2698,9 +2935,19 @@
                 const videoRot = isMindAR ? '0 0 0' : '-90 0 0';
 
                 if (url && vidEl) {
+                    if (isStudio) {
+                        showAssetLoadingUI('video', null, 75);
+                        vidEl.onloadeddata = () => hideAssetLoadingUI();
+                        vidEl.onerror = () => {
+                            hideAssetLoadingUI();
+                            showToast(t('toastAssetLoadError'), 'error');
+                        };
+                    }
                     if (vidEl.src !== url) {
                         vidEl.src = url;
                         vidEl.load();
+                    } else if (isStudio && vidEl.readyState >= 2) {
+                        hideAssetLoadingUI();
                     }
                     vidEl.muted = true;
                     if (isStudio) vidEl.play().catch(() => {});
@@ -2714,6 +2961,21 @@
             }
 
             if (type === 'audio') {
+                if (isStudio) {
+                    const audioProbe = document.getElementById('studio-audio-probe');
+                    if (url && audioProbe) {
+                        showAssetLoadingUI('audio', null, 75);
+                        audioProbe.onloadedmetadata = () => hideAssetLoadingUI();
+                        audioProbe.onerror = () => {
+                            hideAssetLoadingUI();
+                            showToast(t('toastAssetLoadError'), 'error');
+                        };
+                        audioProbe.src = url;
+                        audioProbe.load();
+                    } else {
+                        hideAssetLoadingUI();
+                    }
+                }
                 const audioRot = isMindAR ? 'rotation="90 0 0"' : '';
                 return `
                     <a-entity ${audioRot}>
@@ -2729,6 +2991,16 @@
                 const texId = isStudio ? 'studio-360-tex' : `arforge-360-tex-${idx}`;
                 const texEl = document.getElementById(texId);
                 if (texEl) {
+                    if (isStudio && url) {
+                        showAssetLoadingUI('360', null, 75);
+                        texEl.onload = () => hideAssetLoadingUI();
+                        texEl.onerror = () => {
+                            hideAssetLoadingUI();
+                            showToast(t('toastAssetLoadError'), 'error');
+                        };
+                    } else if (isStudio) {
+                        hideAssetLoadingUI();
+                    }
                     texEl.src = url || createDemo360Texture().toDataURL('image/jpeg', 0.85);
                 }
                 const spherePos = isMindAR ? '0 0 0.4' : '0 0.4 0';
@@ -2748,7 +3020,28 @@
                 studioVid.pause();
             }
 
+            if (tgt.contentType === '3d' && tgt.assetUrl) {
+                showAssetLoadingUI('3d', null, 85);
+            } else if (!tgt.assetUrl) {
+                hideAssetLoadingUI();
+            }
+
             holder.innerHTML = buildContentMarkupForTarget(tgt, 'studio', appState.activeTargetIndex);
+
+            // Attach model-loaded / model-error listeners to dismiss asset loading UI when ready
+            if (tgt.contentType === '3d' && tgt.assetUrl) {
+                const modelEl = document.getElementById('studio-3d-model-entity');
+                if (modelEl) {
+                    modelEl.addEventListener('model-loaded', () => {
+                        hideAssetLoadingUI();
+                    }, { once: true });
+                    modelEl.addEventListener('model-error', () => {
+                        hideAssetLoadingUI();
+                        showToast(t('toastAssetLoadError'), 'error');
+                    }, { once: true });
+                }
+            }
+
             applyTransformToPreview();
         }
 
@@ -2948,7 +3241,6 @@
                 ? `<a-sky id="arforge-360-sky" src="#arforge-360-tex-${first360Idx}" visible="false"></a-sky>`
                 : '';
 
-            // Tuned filterMinCF, filterBeta, warmupTolerance, and missTolerance for jitter-free stable tracking
             container.innerHTML = `
                 <a-scene
                     id="arforge-mind-scene"
