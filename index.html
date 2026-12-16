@@ -51,7 +51,7 @@
             border: 1px solid rgba(255, 255, 255, 0.08);
         }
 
-        /* AR Mode Overrides (prevents frame split/cut & white gaps on mobile browsers) */
+        /* AR Mode Overrides (fixes right-side black bar & viewport cut on iOS Safari) */
         html.ar-active, body.ar-active {
             overflow: hidden !important;
             background: #000000 !important;
@@ -80,6 +80,12 @@
             inset: 0 !important;
             width: 100% !important;
             height: 100% !important;
+        }
+        /* Override Tailwind preflight max-width: 100% so MindAR can center wider camera feeds */
+        #ar-scene-container video,
+        #ar-scene-container canvas {
+            max-width: none !important;
+            max-height: none !important;
         }
         #ar-scene-container video {
             z-index: 1 !important;
@@ -798,7 +804,6 @@
                 demoVideoText: 'AR VIDEO DEMO\nFlush on Target Image',
                 demo360Text: '360° PANORAMA DEMO',
                 defaultProjectName: 'New AR Project',
-                // Toasts & dynamic logs
                 toastTargetAdded: 'Target {num} added! Upload its target image and content.',
                 toastFillGhFields: 'Please fill in Username, Repository Name, and Personal Access Token.',
                 toastGhConnected: 'GitHub Repo {owner}/{repo} connected!',
@@ -965,7 +970,6 @@
                 demoVideoText: 'DEMO VIDEO AR\nMenempel Rata di Target',
                 demo360Text: 'DEMO PANORAMA 360°',
                 defaultProjectName: 'Proyek AR Baru',
-                // Toasts & dynamic logs
                 toastTargetAdded: 'Target {num} ditambahkan! Unggah gambar target & kontennya.',
                 toastFillGhFields: 'Isi Username, Nama Repo, dan Personal Access Token.',
                 toastGhConnected: 'GitHub Repo {owner}/{repo} terhubung!',
@@ -1052,12 +1056,10 @@
             const projNameIn = document.getElementById('project-name-input');
             if (projNameIn) projNameIn.placeholder = t('projectNamePlaceholder');
 
-            // Update default project name if untouched
             if (appState.projectName === I18N.en.defaultProjectName || appState.projectName === I18N.id.defaultProjectName) {
                 appState.projectName = t('defaultProjectName');
             }
 
-            // Refresh dynamic UI elements
             appState.targets.forEach(tgt => {
                 if (!tgt.assetUrl && !tgt.isLocalAsset) {
                     tgt.assetName = getContentDemoName(tgt.contentType);
@@ -1124,7 +1126,6 @@
                         const normScale = this.data.size / maxDim;
                         obj.scale.setScalar(normScale);
 
-                        // Place model base (min.y) flush at y = 0 so it never floats
                         const centeredBox = new T.Box3().setFromObject(obj);
                         const center = centeredBox.getCenter(new T.Vector3());
                         obj.position.x -= center.x;
@@ -1215,7 +1216,7 @@
                 targetImageName: '',
                 isLocalTarget: false,
 
-                contentType: '3d', // '3d' | 'video' | 'audio' | '360'
+                contentType: '3d',
                 assetUrl: '',
                 assetName: getContentDemoName('3d'),
                 videoAspect: 16 / 9,
@@ -1396,7 +1397,6 @@
 
             document.getElementById('active-asset-name').textContent = tgt.assetName || getContentDemoName(tgt.contentType);
 
-            // Sync Transform sliders
             document.getElementById('ctrl-scale').value = tgt.transform.scale;
             document.getElementById('ctrl-pos-y').value = tgt.transform.posY;
             document.getElementById('ctrl-rot-x').value = tgt.transform.rotX;
@@ -2721,7 +2721,6 @@
             if (sceneEl) {
                 sceneEl.addEventListener('arReady', () => {
                     if (loadingOverlay) loadingOverlay.classList.add('hidden');
-                    // Re-sync MindAR video & WebGL canvas dimensions after mobile viewport settles
                     setTimeout(syncMindARViewport, 120);
                     setTimeout(syncMindARViewport, 450);
                 });
@@ -3483,4 +3482,3 @@
     </script>
 </body>
 </html>
-
