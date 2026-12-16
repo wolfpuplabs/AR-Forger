@@ -159,10 +159,14 @@
                 </div>
 
                 <!-- Action Buttons -->
-                <div class="flex items-center gap-2 sm:gap-3">
-                    <button type="button" onclick="openProjectsModal()" class="py-2 px-3 sm:px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 cursor-pointer">
+                <div class="flex items-center gap-2 sm:gap-2.5">
+                    <button type="button" onclick="openGitHubSettingsModal()" class="py-2 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 cursor-pointer" title="Pengaturan Auto-Upload GitHub">
+                        <span id="gh-nav-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                        <span class="hidden sm:inline">GitHub</span>
+                    </button>
+                    <button type="button" onclick="openProjectsModal()" class="py-2 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 cursor-pointer">
                         <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
-                        <span class="hidden sm:inline">Proyek</span>
+                        <span class="hidden md:inline">Proyek</span>
                         <span id="cloud-count-badge" class="px-1.5 py-0.5 rounded-md bg-zinc-800 text-[10px] text-zinc-300 font-mono">0</span>
                     </button>
                     <button type="button" onclick="openShareModal()" class="py-2 px-3 sm:px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-2 cursor-pointer">
@@ -224,13 +228,13 @@
                         <label class="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-zinc-700 hover:border-indigo-500 bg-zinc-900/60 cursor-pointer transition text-center">
                             <svg class="w-7 h-7 text-indigo-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             <span class="text-xs font-semibold text-white">Unggah Gambar Target Bebas (PNG / JPG)</span>
-                            <span class="text-[11px] text-zinc-400 mt-0.5">Untuk tes langsung di perangkat ini</span>
+                            <span class="text-[11px] text-zinc-400 mt-0.5">Bisa langsung di-push ke GitHub saat Share & QR</span>
                             <input type="file" id="custom-marker-input" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleBorderlessImageUpload(event)">
                         </label>
 
-                        <!-- Public Target URL Input (For Cross-Device Share / QR) -->
+                        <!-- Public Target URL Input (Optional) -->
                         <div>
-                            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Atau Tempel URL Gambar Target / `.mind` (Wajib untuk Share QR)</label>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Atau Tempel URL Gambar Target / `.mind`</label>
                             <div class="flex gap-2">
                                 <input type="text" id="target-url-input" placeholder="https://.../burung.jpg atau ./targets.mind" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
                                 <button type="button" onclick="applyTargetUrl()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer">
@@ -260,10 +264,10 @@
                                 <span id="marker-quality-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full font-semibold"></span>
                             </div>
                             <h3 id="active-marker-title" class="text-sm font-bold text-white truncate mt-0.5">Belum ada gambar diunggah</h3>
-                            <p id="active-marker-desc" class="text-[11px] text-zinc-400 mt-1 leading-relaxed">Unggah gambar apa saja atau tempel URL publiknya, lalu arahkan kamera langsung ke gambar aslinya tanpa bingkai.</p>
+                            <p id="active-marker-desc" class="text-[11px] text-zinc-400 mt-1 leading-relaxed">Unggah gambar apa saja, lalu arahkan kamera langsung ke gambar aslinya tanpa bingkai.</p>
                             <div class="flex flex-wrap justify-center sm:justify-start gap-2 mt-3">
                                 <button type="button" onclick="downloadPrintableMarker()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition cursor-pointer">
-                                    Unduh Gambar Target
+                                    Unduh Target
                                 </button>
                                 <button type="button" id="btn-download-mind" onclick="downloadCompiledMind()" class="hidden py-1.5 px-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-semibold text-indigo-300 transition cursor-pointer">
                                     Unduh .mind
@@ -324,13 +328,13 @@
                     <label class="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-zinc-700 hover:border-indigo-500 bg-zinc-900/60 cursor-pointer transition text-center">
                         <svg class="w-7 h-7 text-indigo-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                         <span id="upload-asset-label" class="text-xs font-semibold text-white">Unggah File 3D (.glb / .gltf)</span>
-                        <span class="text-[11px] text-zinc-400 mt-0.5">Untuk tes langsung di perangkat ini</span>
+                        <span class="text-[11px] text-zinc-400 mt-0.5">Maks. 25 MB untuk auto-upload ke GitHub Repo</span>
                         <input type="file" id="asset-file-input" accept=".glb,.gltf" class="hidden" onchange="handleAssetFileUpload(event)">
                     </label>
 
                     <!-- Public URL Input -->
                     <div>
-                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Atau Tempel URL Aset Publik (Wajib untuk Share QR)</label>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Atau Tempel URL Aset Publik</label>
                         <div class="flex gap-2">
                             <input type="text" id="asset-url-input" placeholder="https://.../model.glb atau ./video.mp4" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
                             <button type="button" onclick="applyAssetUrl()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer">
@@ -406,9 +410,14 @@
                     </label>
                 </div>
 
-                <!-- Quick Tips Card -->
-                <div class="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 text-xs text-zinc-400 leading-relaxed">
-                    <strong class="text-zinc-200">Cara Share QR Lintas HP di GitHub Pages:</strong> Upload file gambar target (atau `.mind`) dan video/3D Anda ke repo GitHub Pages, lalu tempel linknya (misal <code class="text-indigo-300">./burung.jpg</code> & <code class="text-indigo-300">./burung.mp4</code>) di kolom URL Tab 1 & Tab 2 sebelum klik <strong>Share & QR</strong>.
+                <!-- Quick GitHub Auto-Upload Tip -->
+                <div class="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 text-xs text-zinc-400 leading-relaxed flex items-center justify-between gap-3">
+                    <div>
+                        <strong class="text-zinc-200">Auto-Upload ke GitHub:</strong> Hubungkan Token GitHub sekali saja, lalu cukup upload gambar & konten—klik <strong>Share & QR</strong> untuk otomatis push ke repo Anda!
+                    </div>
+                    <button type="button" onclick="openGitHubSettingsModal()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-indigo-300 shrink-0 cursor-pointer">
+                        Atur
+                    </button>
                 </div>
             </section>
 
@@ -453,6 +462,54 @@
         </main>
     </div>
 
+    <!-- ==================== GITHUB AUTO-UPLOAD SETTINGS MODAL ==================== -->
+    <div id="github-modal" class="hidden fixed inset-0 z-[85] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass rounded-3xl max-w-md w-full p-6 shadow-2xl border border-zinc-700/80">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-white">Auto-Upload ke GitHub Repo</h2>
+                    <p class="text-[11px] text-zinc-400 mt-0.5">Token hanya disimpan aman di browser perangkat ini.</p>
+                </div>
+                <button type="button" onclick="closeGitHubSettingsModal()" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Username / Owner</label>
+                        <input type="text" id="gh-owner-input" placeholder="wolfpuplabs" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Nama Repo</label>
+                        <input type="text" id="gh-repo-input" placeholder="AR-Forger" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1">Branch</label>
+                    <input type="text" id="gh-branch-input" placeholder="main" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1">GitHub Personal Access Token (PAT)</label>
+                    <input type="password" id="gh-token-input" placeholder="github_pat_... atau ghp_..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white font-mono">
+                    <p class="text-[11px] text-zinc-400 mt-1.5 leading-relaxed">
+                        Buat di <strong>GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong> → pilih repo Anda → beri izin <strong>Contents: Read and write</strong>.
+                    </p>
+                </div>
+
+                <div class="flex gap-2 mt-2">
+                    <button type="button" onclick="saveGitHubSettings()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition cursor-pointer">
+                        Simpan Pengaturan
+                    </button>
+                    <button type="button" onclick="clearGitHubToken()" class="py-2.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-rose-600/80 text-xs font-medium text-zinc-300 hover:text-white transition cursor-pointer">
+                        Hapus Token
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== SAVED PROJECTS MODAL ==================== -->
     <div id="projects-modal" class="hidden fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-zinc-700/80 max-h-[88vh] flex flex-col">
@@ -482,24 +539,47 @@
                 </button>
             </div>
 
+            <!-- Auto-Upload to GitHub Box -->
+            <div class="mb-4 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-emerald-300">Auto-Upload ke GitHub Repo</span>
+                    <button type="button" onclick="openGitHubSettingsModal()" class="text-[11px] font-semibold text-zinc-300 hover:text-white underline cursor-pointer">
+                        Atur Repo & Token
+                    </button>
+                </div>
+                <p id="gh-share-status-text" class="text-[11px] text-zinc-300 leading-relaxed">
+                    Otomatis mengunggah gambar target (.mind) dan file konten ke repo GitHub Anda sehingga QR langsung bisa di-scan dari HP mana saja.
+                </p>
+                <div id="gh-upload-progress-box" class="hidden flex flex-col gap-1.5">
+                    <div class="flex justify-between text-[11px]">
+                        <span id="gh-upload-step-text" class="text-emerald-200 font-medium">Mengunggah...</span>
+                        <span id="gh-upload-pct" class="font-mono text-emerald-300">0%</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                        <div id="gh-upload-bar" class="h-full bg-emerald-400 transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                </div>
+                <button type="button" id="btn-push-github" onclick="autoUploadProjectToGitHub()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-wait text-xs font-semibold text-white transition shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                    <span>Upload ke GitHub & Perbarui QR</span>
+                </button>
+            </div>
+
             <!-- Cross-Device Readiness Checklist -->
             <div id="share-readiness-box" class="mb-4 p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex flex-col gap-2 text-xs">
                 <div class="font-bold text-zinc-200">Status Share Lintas Perangkat (HP Lain)</div>
                 <div id="share-status-target" class="text-zinc-400"></div>
                 <div id="share-status-asset" class="text-zinc-400"></div>
-                <p id="share-local-help" class="hidden text-[11px] text-amber-300/90 mt-1 pt-2 border-t border-zinc-800 leading-relaxed">
-                    File unggahan lokal hanya ada di perangkat ini. Agar QR Code langsung jalan di HP lain, upload file target (gambar / <strong>.mind</strong>) & video/3D ke repo GitHub Pages Anda lalu tempel URL-nya di kolom URL Tab 1 & Tab 2.
-                </p>
             </div>
 
-            <!-- Save / Publish Section -->
-            <div class="mb-4 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 flex flex-col gap-2.5">
+            <!-- Save Project Locally / Cloud -->
+            <div class="mb-4 p-3.5 rounded-2xl bg-zinc-900/70 border border-zinc-800 flex flex-col gap-2">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-indigo-300">Simpan Proyek</span>
+                    <span class="text-xs font-bold text-indigo-300">Simpan Daftar Proyek</span>
                     <span id="share-cloud-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">Belum Disimpan</span>
                 </div>
                 <div class="flex gap-2">
-                    <input type="text" id="project-name-input" placeholder="Nama proyek AR (mis. Lukisan Burung AR)" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
+                    <input type="text" id="project-name-input" placeholder="Nama proyek AR (mis. Lukisan Burung AR)" class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
                     <button type="button" id="btn-publish-cloud" onclick="publishCurrentProjectToCloud()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer">
                         Simpan
                     </button>
@@ -575,21 +655,18 @@
             <!-- Bottom Controls -->
             <div class="flex flex-col items-center gap-3">
                 <div class="pointer-auto glass px-3.5 py-2.5 rounded-2xl flex flex-wrap items-center justify-center gap-2 shadow-xl">
-                    <!-- Media Controls (Video / Audio) -->
                     <button type="button" id="ar-play-btn" onclick="toggleARMediaPlay()" class="hidden py-1.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition cursor-pointer">
                         Play / Pause
                     </button>
                     <button type="button" id="ar-mute-btn" onclick="toggleARMediaMute()" class="hidden py-1.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition cursor-pointer">
                         Mute
                     </button>
-                    <!-- Quick Align Flat & Flip 180° -->
                     <button type="button" onclick="alignARFlatToTarget()" class="py-1.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-emerald-300 transition cursor-pointer">
                         Rata ke Target
                     </button>
                     <button type="button" onclick="flipARContent180()" class="py-1.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition cursor-pointer">
                         Putar 180°
                     </button>
-                    <!-- 360 Immersive Toggle -->
                     <button type="button" id="ar-360-immersive-btn" onclick="toggle360ImmersiveMode()" class="hidden py-1.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition cursor-pointer">
                         Mode Full 360°
                     </button>
@@ -721,7 +798,7 @@
         }
 
         /* =====================================================================
-           1. GLOBAL STATE & CONFIGURATION
+           1. GLOBAL STATE & GITHUB AUTO-UPLOAD CONFIG
         ===================================================================== */
         const PRESET_MARKER_URLS = {
             hiro: 'https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/data/images/hiro.png',
@@ -729,18 +806,22 @@
         };
         const presetImageCache = {};
 
+        const GITHUB_SETTINGS_KEY = 'arforge_github_config_v1';
+        const MAX_GITHUB_FILE_BYTES = 25 * 1024 * 1024; // 25 MB
+
         const appState = {
             projectName: 'Proyek AR Baru',
             activeProjectId: null,
 
             markerType: 'image',         // 'image' (MindAR borderless) | 'hiro' | 'kanji'
             targetImageDataUrl: null,    // Preview gambar target (resized max 640px)
-            targetImageUrl: '',          // URL publik gambar target (HTTPS) untuk share QR
-            targetMindUrl: '',           // URL publik file .mind (HTTPS) untuk share QR instan
-            isLocalTarget: false,        // True jika target berasal dari upload lokal
+            targetImageUrl: '',          // URL publik gambar target (HTTPS)
+            targetMindUrl: '',           // URL publik file .mind (HTTPS / jsDelivr)
+            isLocalTarget: false,
             targetImageAspect: 1.0,
             targetImageName: '',
-            compiledMindBlobUrl: null,   // ObjectURL atau HTTPS URL file .mind aktif
+            compiledMindBlobUrl: null,
+            compiledMindBuffer: null,    // ArrayBuffer mentah untuk auto-upload GitHub
             compiledMindBase64: null,
             isCompilingMind: false,
 
@@ -749,6 +830,7 @@
             assetName: 'Demo Kristal 3D Bawaan',
             videoAspect: 16 / 9,
             isLocalAsset: false,
+            localAssetFile: null,        // File mentah untuk auto-upload GitHub
             localAssetDataUrl: null,
             localAssetTooLarge: false,
 
@@ -801,7 +883,254 @@
         let cloudProjectsCache = [];
 
         /* =====================================================================
-           2. TOAST NOTIFICATION & EDITOR TABS
+           2. GITHUB AUTO-UPLOAD ENGINE
+        ===================================================================== */
+        function detectGitHubDefaults() {
+            let owner = '';
+            let repo = '';
+            const host = window.location.hostname || '';
+            const parts = (window.location.pathname || '').split('/').filter(Boolean);
+            if (host.endsWith('.github.io')) {
+                owner = host.replace('.github.io', '');
+                if (parts.length > 0 && !parts[0].includes('.')) {
+                    repo = parts[0];
+                } else {
+                    repo = `${owner}.github.io`;
+                }
+            }
+            return { owner, repo, branch: 'main', token: '' };
+        }
+
+        function getGitHubConfig() {
+            const defaults = detectGitHubDefaults();
+            try {
+                const saved = JSON.parse(localStorage.getItem(GITHUB_SETTINGS_KEY) || '{}');
+                return {
+                    owner: saved.owner || defaults.owner,
+                    repo: saved.repo || defaults.repo,
+                    branch: saved.branch || defaults.branch || 'main',
+                    token: saved.token || ''
+                };
+            } catch {
+                return defaults;
+            }
+        }
+
+        function isGitHubConfigured() {
+            const cfg = getGitHubConfig();
+            return !!(cfg.owner && cfg.repo && cfg.token);
+        }
+
+        function updateGitHubNavIndicator() {
+            const dot = document.getElementById('gh-nav-dot');
+            const statusText = document.getElementById('gh-share-status-text');
+            const cfg = getGitHubConfig();
+            if (isGitHubConfigured()) {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                if (statusText) {
+                    statusText.innerHTML = `Terhubung ke <strong class="text-emerald-300">${cfg.owner}/${cfg.repo}</strong> (${cfg.branch}). Klik tombol di bawah untuk mengunggah file lokal ke repo & membuat QR instan.`;
+                }
+            } else {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+                if (statusText) {
+                    statusText.textContent = 'Belum terhubung ke GitHub. Klik "Atur Repo & Token" sekali saja agar file unggahan Anda otomatis di-push ke repo.';
+                }
+            }
+        }
+
+        function openGitHubSettingsModal() {
+            const cfg = getGitHubConfig();
+            document.getElementById('gh-owner-input').value = cfg.owner;
+            document.getElementById('gh-repo-input').value = cfg.repo;
+            document.getElementById('gh-branch-input').value = cfg.branch;
+            document.getElementById('gh-token-input').value = cfg.token;
+            document.getElementById('github-modal').classList.remove('hidden');
+        }
+
+        function closeGitHubSettingsModal() {
+            document.getElementById('github-modal').classList.add('hidden');
+        }
+
+        function saveGitHubSettings() {
+            const cfg = {
+                owner: document.getElementById('gh-owner-input').value.trim(),
+                repo: document.getElementById('gh-repo-input').value.trim(),
+                branch: document.getElementById('gh-branch-input').value.trim() || 'main',
+                token: document.getElementById('gh-token-input').value.trim()
+            };
+            if (!cfg.owner || !cfg.repo || !cfg.token) {
+                showToast('Isi Username, Nama Repo, dan Personal Access Token.', 'error');
+                return;
+            }
+            localStorage.setItem(GITHUB_SETTINGS_KEY, JSON.stringify(cfg));
+            updateGitHubNavIndicator();
+            closeGitHubSettingsModal();
+            showToast(`GitHub Repo ${cfg.owner}/${cfg.repo} terhubung!`, 'success');
+        }
+
+        function clearGitHubToken() {
+            const cfg = getGitHubConfig();
+            cfg.token = '';
+            localStorage.setItem(GITHUB_SETTINGS_KEY, JSON.stringify(cfg));
+            document.getElementById('gh-token-input').value = '';
+            updateGitHubNavIndicator();
+            showToast('Token GitHub dihapus dari browser ini.', 'info');
+        }
+
+        function sanitizeFileName(name) {
+            return (name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_').toLowerCase();
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const res = String(reader.result || '');
+                    const commaIdx = res.indexOf(',');
+                    resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
+                };
+                reader.onerror = () => reject(new Error('Gagal membaca file lokal.'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function uploadFileToGitHub({ owner, repo, branch, token, path, base64Content, message }) {
+            const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`;
+
+            const res = await fetch(apiUrl, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Accept': 'application/vnd.github+json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    message: message || `ARForge upload: ${path}`,
+                    content: base64Content,
+                    branch: branch || 'main'
+                })
+            });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.message || `GitHub API Error (${res.status})`);
+            }
+
+            const data = await res.json();
+            const commitSha = (data.commit && data.commit.sha) ? data.commit.sha : (branch || 'main');
+            // Gunakan jsDelivr dengan commit SHA agar file langsung live dalam 1 detik dengan CORS & MIME type valid untuk iOS!
+            return `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${commitSha}/${path}`;
+        }
+
+        async function autoUploadProjectToGitHub() {
+            if (!isGitHubConfigured()) {
+                openGitHubSettingsModal();
+                showToast('Masukkan Token GitHub terlebih dahulu (cukup 1x).', 'info');
+                return;
+            }
+
+            const needTargetUpload = appState.markerType === 'image' && appState.isLocalTarget && appState.compiledMindBuffer;
+            const needAssetUpload = appState.isLocalAsset && appState.localAssetFile;
+
+            if (!needTargetUpload && !needAssetUpload) {
+                showToast('Target & konten Anda sudah memakai URL publik — langsung siap dibagikan!', 'success');
+                renderShareLinkAndQR();
+                return;
+            }
+
+            if (needAssetUpload && appState.localAssetFile.size > MAX_GITHUB_FILE_BYTES) {
+                showToast('Ukuran file konten melebihi 25 MB. Kompres video/model terlebih dahulu.', 'error');
+                return;
+            }
+
+            const cfg = getGitHubConfig();
+            const btn = document.getElementById('btn-push-github');
+            const progBox = document.getElementById('gh-upload-progress-box');
+            const stepText = document.getElementById('gh-upload-step-text');
+            const pctText = document.getElementById('gh-upload-pct');
+            const bar = document.getElementById('gh-upload-bar');
+
+            const setProgress = (label, pct) => {
+                if (stepText) stepText.textContent = label;
+                if (pctText) pctText.textContent = `${pct}%`;
+                if (bar) bar.style.width = `${pct}%`;
+            };
+
+            btn.disabled = true;
+            if (progBox) progBox.classList.remove('hidden');
+            setProgress('Menyiapkan upload ke GitHub...', 10);
+
+            const folderId = `ar_${Date.now().toString(36)}`;
+
+            try {
+                // 1. Upload compiled .mind target jika target gambar lokal
+                if (needTargetUpload) {
+                    setProgress('Mengunggah target gambar (.mind) ke GitHub...', 30);
+                    const mindB64 = arrayBufferToBase64(appState.compiledMindBuffer);
+                    const mindCdnUrl = await uploadFileToGitHub({
+                        owner: cfg.owner,
+                        repo: cfg.repo,
+                        branch: cfg.branch,
+                        token: cfg.token,
+                        path: `uploads/${folderId}/targets.mind`,
+                        base64Content: mindB64,
+                        message: `ARForge: upload target (${folderId})`
+                    });
+                    appState.targetMindUrl = mindCdnUrl;
+                    appState.isLocalTarget = false;
+                    const targetInput = document.getElementById('target-url-input');
+                    if (targetInput) targetInput.value = mindCdnUrl;
+
+                    const qualityBadge = document.getElementById('marker-quality-badge');
+                    if (qualityBadge) {
+                        qualityBadge.textContent = 'Siap Scan & Share';
+                    }
+                }
+
+                // 2. Upload file konten (video / 3D / audio / 360) jika lokal
+                if (needAssetUpload) {
+                    setProgress(`Mengunggah ${appState.localAssetFile.name} ke GitHub...`, 65);
+                    const assetB64 = await fileToBase64(appState.localAssetFile);
+                    const safeName = sanitizeFileName(appState.localAssetFile.name);
+                    const assetCdnUrl = await uploadFileToGitHub({
+                        owner: cfg.owner,
+                        repo: cfg.repo,
+                        branch: cfg.branch,
+                        token: cfg.token,
+                        path: `uploads/${folderId}/${safeName}`,
+                        base64Content: assetB64,
+                        message: `ARForge: upload asset ${safeName} (${folderId})`
+                    });
+
+                    if (appState.assetUrl && appState.assetUrl.startsWith('blob:')) {
+                        URL.revokeObjectURL(appState.assetUrl);
+                    }
+                    appState.assetUrl = assetCdnUrl;
+                    appState.isLocalAsset = false;
+                    appState.localAssetFile = null;
+                    const assetInput = document.getElementById('asset-url-input');
+                    if (assetInput) assetInput.value = assetCdnUrl;
+                }
+
+                setProgress('Selesai! Memperbarui QR Code...', 100);
+                renderShareLinkAndQR();
+                showToast('Berhasil di-upload ke GitHub! QR Code langsung siap di-scan di HP lain.', 'success');
+
+                setTimeout(() => {
+                    if (progBox) progBox.classList.add('hidden');
+                }, 1800);
+            } catch (err) {
+                console.error('GitHub auto-upload error:', err);
+                setProgress('Upload gagal.', 0);
+                showToast(`Gagal upload ke GitHub: ${err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        /* =====================================================================
+           3. TOAST NOTIFICATION & EDITOR TABS
         ===================================================================== */
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
@@ -838,7 +1167,7 @@
         }
 
         /* =====================================================================
-           3. BORDERLESS IMAGE TRACKING (MINDAR) + PRESET MARKERS (HIRO/KANJI)
+           4. BORDERLESS IMAGE TRACKING (MINDAR) + PRESET MARKERS (HIRO/KANJI)
         ===================================================================== */
         function preloadPresetMarkerImages() {
             ['hiro', 'kanji'].forEach(key => {
@@ -987,10 +1316,6 @@
             reader.readAsDataURL(file);
         }
 
-        /**
-         * Menerapkan URL publik Gambar Target (.jpg/.png) atau file .mind langsung
-         * agar dapat dibagikan via Link & QR Code lintas perangkat!
-         */
         async function applyTargetUrl(explicitUrl = null, silent = false) {
             const input = document.getElementById('target-url-input');
             const resolved = resolvePublicUrl(explicitUrl !== null ? explicitUrl : (input ? input.value : ''));
@@ -1010,6 +1335,7 @@
                 appState.targetMindUrl = resolved;
                 appState.targetImageUrl = '';
                 appState.compiledMindBlobUrl = resolved;
+                appState.compiledMindBuffer = null;
                 appState.targetImageName = cleanName;
                 appState.isLocalTarget = false;
                 selectMarkerType('image');
@@ -1017,7 +1343,6 @@
                 return true;
             }
 
-            // Jika berupa URL gambar (PNG/JPG/WEBP), muat & kompilasi otomatis
             try {
                 const rawImg = await new Promise((resolve, reject) => {
                     const im = new Image();
@@ -1084,6 +1409,7 @@
                     URL.revokeObjectURL(appState.compiledMindBlobUrl);
                 }
                 const mindBlob = new Blob([exportedBuffer], { type: 'application/octet-stream' });
+                appState.compiledMindBuffer = exportedBuffer;
                 appState.compiledMindBlobUrl = URL.createObjectURL(mindBlob);
                 appState.compiledMindBase64 = exportedBuffer.byteLength <= MAX_CLOUD_EMBED_BYTES
                     ? arrayBufferToBase64(exportedBuffer)
@@ -1102,7 +1428,7 @@
                     qualityBadge.classList.remove('hidden');
                 }
 
-                showToast('Gambar target berhasil dikompilasi! Langsung klik Mulai AR.', 'success');
+                showToast('Gambar target berhasil dikompilasi! Langsung klik Mulai AR atau Share & QR.', 'success');
                 setTimeout(() => {
                     if (compileBox) compileBox.classList.add('hidden');
                 }, 1600);
@@ -1231,7 +1557,7 @@
         }
 
         /* =====================================================================
-           4. CONTENT & ASSET MANAGEMENT
+           5. CONTENT & ASSET MANAGEMENT
         ===================================================================== */
         function selectContentType(type, preserveAsset = false) {
             appState.contentType = type;
@@ -1288,6 +1614,7 @@
             appState.assetUrl = blobUrl;
             appState.assetName = file.name;
             appState.isLocalAsset = true;
+            appState.localAssetFile = file;
             appState.localAssetDataUrl = null;
             appState.localAssetTooLarge = file.size > MAX_CLOUD_EMBED_BYTES;
 
@@ -1307,7 +1634,7 @@
             }
 
             rebuildPreviewContent();
-            showToast(`Aset "${file.name}" berhasil dimuat!`, 'success');
+            showToast(`Aset "${file.name}" dimuat! Klik Share & QR untuk auto-upload ke GitHub.`, 'success');
         }
 
         function applyAssetUrl() {
@@ -1322,6 +1649,7 @@
             appState.assetUrl = resolved;
             appState.assetName = resolved.split('/').pop().split('?')[0] || 'Aset URL Publik';
             appState.isLocalAsset = false;
+            appState.localAssetFile = null;
             appState.localAssetDataUrl = null;
             appState.localAssetTooLarge = false;
 
@@ -1338,6 +1666,7 @@
             appState.assetUrl = '';
             appState.assetName = meta.demoName;
             appState.isLocalAsset = false;
+            appState.localAssetFile = null;
             appState.localAssetDataUrl = null;
             appState.localAssetTooLarge = false;
 
@@ -1350,7 +1679,7 @@
         }
 
         /* =====================================================================
-           5. TRANSFORM CONTROLS
+           6. TRANSFORM CONTROLS
         ===================================================================== */
         function updateTransformFromUI() {
             const scale = parseFloat(document.getElementById('ctrl-scale').value);
@@ -1380,7 +1709,7 @@
         }
 
         /* =====================================================================
-           6. LIVE STUDIO PREVIEW (100% A-FRAME)
+           7. LIVE STUDIO PREVIEW (100% A-FRAME)
         ===================================================================== */
         let isDraggingPreview = false;
         let prevPointer = { x: 0, y: 0 };
@@ -1686,7 +2015,7 @@
         }
 
         /* =====================================================================
-           7. FULLSCREEN AR VIEWER (MINDAR BORDERLESS + AR.JS PRESETS)
+           8. FULLSCREEN AR VIEWER (MINDAR BORDERLESS + AR.JS PRESETS)
         ===================================================================== */
         async function launchARViewer() {
             if (appState.markerType === 'image') {
@@ -1695,13 +2024,12 @@
                     return;
                 }
                 if (!appState.compiledMindBlobUrl && !appState.targetMindUrl) {
-                    showToast('Gambar target belum tersedia. Unggah gambar atau tempel URL target di tab 1. Target!', 'error');
+                    showToast('Gambar target belum tersedia. Unggah gambar di tab 1. Target!', 'error');
                     switchEditorTab('marker');
                     return;
                 }
             }
 
-            // Pre-unlock media di dalam gesture klik pengguna (iOS/iPadOS)
             if (appState.contentType === 'video' && appState.assetUrl) {
                 const vid = document.getElementById('ar-video-player');
                 vid.src = appState.assetUrl;
@@ -2014,7 +2342,7 @@
         }
 
         /* =====================================================================
-           8. SHARE LINK, QR CODE & PROJECT STORAGE
+           9. SHARE LINK, QR CODE & PROJECT STORAGE
         ===================================================================== */
         function buildShareableUrl() {
             const baseUrl = window.location.href.split('#')[0];
@@ -2046,17 +2374,13 @@
         function updateShareReadinessUI() {
             const targetEl = document.getElementById('share-status-target');
             const assetEl = document.getElementById('share-status-asset');
-            const helpEl = document.getElementById('share-local-help');
             const isCloud = window.ARCloud && window.ARCloud.isCloudMode();
-
-            let needPublicUrl = false;
 
             if (appState.markerType === 'image') {
                 if (appState.targetMindUrl || appState.targetImageUrl || (isCloud && appState.compiledMindBase64)) {
-                    targetEl.innerHTML = `<span class="text-emerald-400 font-semibold">✓ Target Gambar:</span> Siap dibagikan (${appState.targetImageName || 'URL Publik'})`;
+                    targetEl.innerHTML = `<span class="text-emerald-400 font-semibold">✓ Target Gambar:</span> Siap dibagikan (${appState.targetImageName || 'GitHub CDN'})`;
                 } else {
-                    needPublicUrl = true;
-                    targetEl.innerHTML = `<span class="text-amber-400 font-semibold">⚠ Target Gambar:</span> Masih file lokal — belum bisa dibuka di HP lain`;
+                    targetEl.innerHTML = `<span class="text-amber-400 font-semibold">⚠ Target Gambar:</span> Masih lokal — klik <strong>Upload ke GitHub</strong> di atas`;
                 }
             } else {
                 targetEl.innerHTML = `<span class="text-emerald-400 font-semibold">✓ Marker:</span> Preset ${appState.markerType.toUpperCase()} (Siap dibagikan)`;
@@ -2067,16 +2391,14 @@
             } else if (!appState.isLocalAsset || (isCloud && !appState.localAssetTooLarge)) {
                 assetEl.innerHTML = `<span class="text-emerald-400 font-semibold">✓ Konten AR:</span> Siap dibagikan (${appState.assetName})`;
             } else {
-                needPublicUrl = true;
-                assetEl.innerHTML = `<span class="text-amber-400 font-semibold">⚠ Konten AR:</span> "${appState.assetName}" masih file lokal — belum bisa dibuka di HP lain`;
+                assetEl.innerHTML = `<span class="text-amber-400 font-semibold">⚠ Konten AR:</span> "${appState.assetName}" masih lokal — klik <strong>Upload ke GitHub</strong> di atas`;
             }
-
-            if (helpEl) helpEl.classList.toggle('hidden', !needPublicUrl);
         }
 
         function renderShareLinkAndQR() {
             const shareUrl = buildShareableUrl();
             document.getElementById('share-link-input').value = shareUrl;
+            updateGitHubNavIndicator();
             updateShareReadinessUI();
 
             const badge = document.getElementById('share-cloud-badge');
@@ -2332,6 +2654,7 @@
                         URL.revokeObjectURL(appState.compiledMindBlobUrl);
                     }
                     const bytes = base64ToUint8Array(proj.compiledMindBase64);
+                    appState.compiledMindBuffer = bytes.buffer;
                     appState.compiledMindBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
                     selectMarkerType('image');
                 } else if (proj.targetImageUrl) {
@@ -2348,7 +2671,7 @@
                     selectMarkerType('image');
                     if (showLauncherModal) {
                         document.getElementById('shared-summary-text').textContent =
-                            'Tautan ini dibuat dari gambar target lokal yang belum memiliki URL publik. Tempel URL gambar target/file .mind terlebih dahulu di Studio sebelum dibagikan.';
+                            'Tautan ini belum di-upload ke GitHub. Klik "Upload ke GitHub & Perbarui QR" di perangkat pembuat sebelum membagikan QR.';
                     }
                 }
             } else {
@@ -2361,6 +2684,7 @@
                 appState.assetName = proj.assetName || (proj.assetUrl.split('/').pop().split('?')[0] || 'Aset Tersimpan');
                 const isEmbedded = proj.assetUrl.startsWith('data:');
                 appState.isLocalAsset = isEmbedded;
+                appState.localAssetFile = null;
                 appState.localAssetDataUrl = isEmbedded ? proj.assetUrl : null;
                 appState.localAssetTooLarge = false;
                 document.getElementById('asset-url-input').value = isEmbedded ? '' : proj.assetUrl;
@@ -2373,6 +2697,7 @@
                 appState.assetUrl = '';
                 appState.assetName = meta.demoName;
                 appState.isLocalAsset = false;
+                appState.localAssetFile = null;
                 appState.localAssetDataUrl = null;
                 document.getElementById('asset-url-input').value = '';
                 document.getElementById('active-asset-name').textContent = meta.demoName;
@@ -2400,7 +2725,7 @@
         }
 
         /* =====================================================================
-           9. LOAD SHARED HASH ON STARTUP (#project= atau #ar=)
+           10. LOAD SHARED HASH ON STARTUP (#project= atau #ar=)
         ===================================================================== */
         async function checkSharedHashOnLoad() {
             const hash = window.location.hash;
@@ -2452,6 +2777,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', async function () {
+            updateGitHubNavIndicator();
             preloadPresetMarkerImages();
             selectMarkerType('image');
             await ensureStudioLibs();
