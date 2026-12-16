@@ -578,10 +578,11 @@
         </div>
     </div>
 
-    <!-- Hidden Media Elements untuk Video & Audio (Studio & AR) -->
+    <!-- Hidden Media Elements untuk Video, Audio & 360 Texture -->
     <audio id="ar-audio-player" loop crossorigin="anonymous"></audio>
     <video id="ar-video-player" loop playsinline webkit-playsinline muted crossorigin="anonymous" class="hidden"></video>
     <video id="studio-video-player" loop playsinline webkit-playsinline muted crossorigin="anonymous" class="hidden"></video>
+    <img id="arforge-360-tex" alt="360 Texture" crossorigin="anonymous" class="hidden" />
 
     <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
     <script>
@@ -648,12 +649,32 @@
             loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js').catch(() => {});
         }
 
+        async function getMindARCompilerClass() {
+            if (window.MINDAR && window.MINDAR.IMAGE && window.MINDAR.IMAGE.Compiler) {
+                return window.MINDAR.IMAGE.Compiler;
+            }
+            // MindAR 1.2.5 menyediakan Compiler lewat modul ES mindar-image.prod.js
+            try {
+                const mod = await import('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js');
+                if (mod && mod.Compiler) return mod.Compiler;
+                if (mod && mod.default && mod.default.Compiler) return mod.default.Compiler;
+            } catch (e) {
+                console.warn('MindAR 1.2.5 ESM compiler fallback:', e);
+            }
+            // Fallback ke global script MindAR 1.1.5
+            await loadScriptOnce('https://cdn.jsdelivr.net/npm/mind-ar@1.1.5/dist/mindar-image.prod.js');
+            if (window.MINDAR && window.MINDAR.IMAGE && window.MINDAR.IMAGE.Compiler) {
+                return window.MINDAR.IMAGE.Compiler;
+            }
+            throw new Error('Compiler MindAR tidak tersedia.');
+        }
+
         async function ensureMindARLibs() {
             if (!window.AFRAME) {
                 await loadScriptOnce('https://aframe.io/releases/1.4.2/aframe.min.js');
                 registerCustomAFrameComponents();
             }
-            if (mindARReady && window.MINDAR && window.MINDAR.IMAGE) return true;
+            if (mindARReady) return true;
             await loadScriptOnce('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js');
             mindARReady = true;
             return true;
@@ -841,7 +862,7 @@
                         qualityBadge.classList.remove('hidden');
                     }
                 } else {
-                    titleEl.textContent = 'Belum ada gambar diunggah';
+                    titleEl.textContent = appState.targetImageName || 'Belum ada gambar diunggah';
                     mindBtn.classList.add('hidden');
                     if (qualityBadge) qualityBadge.classList.add('hidden');
                 }
@@ -944,10 +965,7 @@
             barEl.style.width = '5%';
 
             try {
-                await ensureMindARLibs();
-                if (!window.MINDAR || !window.MINDAR.IMAGE || !window.MINDAR.IMAGE.Compiler) {
-                    throw new Error('Compiler MindAR tidak tersedia.');
-                }
+                const CompilerClass = await getMindARCompilerClass();
 
                 const imgEl = await new Promise((resolve, reject) => {
                     const im = new Image();
@@ -957,7 +975,7 @@
                 });
 
                 labelEl.textContent = 'Menganalisis titik fitur gambar (tanpa bingkai)...';
-                const compiler = new window.MINDAR.IMAGE.Compiler();
+                const compiler = new CompilerClass();
                 await compiler.compileImageTargets([imgEl], (progress) => {
                     const p = Math.min(99, Math.max(5, Math.round(progress)));
                     pctEl.textContent = `${p}%`;
@@ -1345,15 +1363,15 @@
                     <a-light type="directional" color="#ffffff" intensity="0.95" position="4 7 5"></a-light>
                     <a-light type="point" color="#818cf8" intensity="0.9" distance="12" position="-3 3 -3"></a-light>
 
-                    <a-plane rotation="-90 0 0" width="6" height="6" segments-width="14" segments-height="14"
-                             material="color: #27272a; wireframe: true; opacity: 0.45; transparent: true"></a-plane>
+                    <a-entity rotation="-90 0 0"
+                              geometry="primitive: plane; width: 6; height: 6; segmentsWidth: 14; segmentsHeight: 14"
+                              material="color: #27272a; wireframe: true; opacity: 0.45; transparent: true"></a-entity>
 
-                    <a-plane id="studio-marker-plane"
-                             position="0 0.01 0"
-                             rotation="-90 0 0"
-                             width="1.4"
-                             height="1.4"
-                             material="color: #18181b; shader: flat; side: double"></a-plane>
+                    <a-entity id="studio-marker-plane"
+                              position="0 0.01 0"
+                              rotation="-90 0 0"
+                              geometry="primitive: plane; width: 1.4; height: 1.4"
+                              material="color: #18181b; shader: flat; side: double"></a-entity>
 
                     <a-entity id="studio-content-holder"></a-entity>
 
@@ -1372,20 +1390,52 @@
             const plane = document.getElementById('studio-marker-plane');
             if (!plane) return;
 
+            let srcDataUrl = null;
+            let w = 1.4;
+            let h = 1.4;
+
             if (appState.markerType === 'image' && appState.targetImageDataUrl) {
                 const asp = appState.targetImageAspect || 1;
-                const w = asp >= 1 ? 1.5 : 1.5 * asp;
-                const h = asp >= 1 ? 1.5 / asp : 1.5;
-                plane.setAttribute('width', w.toFixed(3));
-                plane.setAttribute('height', h.toFixed(3));
-                plane.setAttribute('material', `src: ${appState.targetImageDataUrl}; shader: flat; side: double`);
+                w = asp >= 1 ? 1.55 : 1.55 * asp;
+                h = asp >= 1 ? 1.55 / asp : 1.55;
+                srcDataUrl = appState.targetImageDataUrl;
             } else {
                 const canvas = document.getElementById('marker-preview-canvas');
-                plane.setAttribute('width', '1.4');
-                plane.setAttribute('height', '1.4');
-                if (canvas) {
-                    plane.setAttribute('material', `src: ${canvas.toDataURL('image/png')}; shader: flat; side: double`);
-                }
+                if (canvas) srcDataUrl = canvas.toDataURL('image/png');
+            }
+
+            const applyPlaneVisuals = () => {
+                // Pastikan geometri selalu berupa bidang datar (plane), bukan box
+                plane.setAttribute('geometry', { primitive: 'plane', width: w, height: h });
+                if (!srcDataUrl) return;
+
+                const img = new Image();
+                img.onload = () => {
+                    const mesh = plane.getObject3D('mesh');
+                    if (mesh && window.AFRAME && AFRAME.THREE) {
+                        const T = AFRAME.THREE;
+                        const tex = new T.Texture(img);
+                        if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+                        else if (T.sRGBEncoding) tex.encoding = T.sRGBEncoding;
+                        tex.needsUpdate = true;
+
+                        if (mesh.material && mesh.material.map) {
+                            mesh.material.map.dispose();
+                        }
+                        mesh.material = new T.MeshBasicMaterial({
+                            map: tex,
+                            side: T.DoubleSide
+                        });
+                        mesh.material.needsUpdate = true;
+                    }
+                };
+                img.src = srcDataUrl;
+            };
+
+            if (plane.hasLoaded && plane.getObject3D('mesh')) {
+                applyPlaneVisuals();
+            } else {
+                plane.addEventListener('loaded', () => setTimeout(applyPlaneVisuals, 30), { once: true });
             }
         }
 
@@ -1458,8 +1508,11 @@
             }
 
             if (type === '360') {
-                const texSrc = url || createDemo360Texture().toDataURL('image/jpeg', 0.85);
-                return `<a-sphere radius="0.45" material="src: ${texSrc}; side: double"></a-sphere>`;
+                const texEl = document.getElementById('arforge-360-tex');
+                if (texEl) {
+                    texEl.src = url || createDemo360Texture().toDataURL('image/jpeg', 0.85);
+                }
+                return `<a-sphere radius="0.45" src="#arforge-360-tex" material="shader: flat; side: double"></a-sphere>`;
             }
 
             return '';
@@ -1592,8 +1645,7 @@
             let skyMarkup = '';
 
             if (appState.contentType === '360') {
-                const texSrc = appState.assetUrl || createDemo360Texture().toDataURL('image/jpeg', 0.85);
-                skyMarkup = `<a-sky id="arforge-360-sky" src="${texSrc}" visible="false"></a-sky>`;
+                skyMarkup = `<a-sky id="arforge-360-sky" src="#arforge-360-tex" visible="false"></a-sky>`;
             }
 
             container.innerHTML = `
@@ -1666,8 +1718,7 @@
             let skyMarkup = '';
 
             if (appState.contentType === '360') {
-                const texSrc = appState.assetUrl || createDemo360Texture().toDataURL('image/jpeg', 0.85);
-                skyMarkup = `<a-sky id="arforge-360-sky" src="${texSrc}" visible="false"></a-sky>`;
+                skyMarkup = `<a-sky id="arforge-360-sky" src="#arforge-360-tex" visible="false"></a-sky>`;
             }
 
             container.innerHTML = `
@@ -1720,10 +1771,8 @@
             if (!wrapper) return;
             appState.arFlip180 = !appState.arFlip180;
             if (appState.markerType === 'image') {
-                // MindAR target di bidang XY -> putar 180 derajat di sumbu Z
                 wrapper.setAttribute('rotation', appState.arFlip180 ? '0 0 180' : '0 0 0');
             } else {
-                // AR.js marker di bidang XZ -> putar 180 derajat di sumbu Y
                 wrapper.setAttribute('rotation', appState.arFlip180 ? '0 180 0' : '0 0 0');
             }
         }
