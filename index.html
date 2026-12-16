@@ -1,0 +1,1968 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ARForge — Platform AR Marker-Based Studio & Viewer</title>
+
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- A-Frame (Bundled with Three.js r147) -->
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <!-- Three.js GLTFLoader untuk Studio 3D Preview -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+    <!-- AR.js untuk A-Frame (Marker-Based Tracking) -->
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+    <!-- QRCode.js untuk Generator QR Code -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #09090b;
+            color: #f4f4f5;
+            overflow-x: hidden;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #18181b; }
+        ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+
+        /* Glassmorphism utilities */
+        .glass {
+            background: rgba(24, 24, 27, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* AR Mode Overrides */
+        body.ar-active {
+            overflow: hidden !important;
+            background: transparent !important;
+        }
+        body.ar-active #studio-app {
+            display: none !important;
+        }
+
+        /* Pastikan video webcam AR.js terlihat di belakang HUD */
+        #arjs-video {
+            z-index: 1 !important;
+            object-fit: cover !important;
+        }
+        #ar-scene-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 10;
+        }
+        #ar-hud {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            pointer-events: none;
+        }
+        #ar-hud button, #ar-hud .pointer-auto {
+            pointer-events: auto;
+        }
+
+        /* Range Slider Styling */
+        input[type="range"] {
+            accent-color: #6366f1;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+    <!-- ==================== SHARED LINK LAUNCHER OVERLAY ==================== -->
+    <div id="shared-launcher-modal" class="hidden fixed inset-0 z-[90] bg-zinc-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border border-indigo-500/30">
+            <div class="w-16 h-16 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <h2 class="text-xl font-bold text-white mb-2">Pengalaman AR Siap Dijalankan</h2>
+            <p id="shared-summary-text" class="text-sm text-zinc-400 mb-6">
+                Konfigurasi AR berhasil dimuat dari tautan. Izinkan akses kamera lalu arahkan ke marker untuk melihat konten.
+            </p>
+            <div class="flex flex-col gap-3">
+                <button onclick="startFromSharedLink()" class="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] transition font-semibold text-white shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Buka Kamera AR Sekarang
+                </button>
+                <button onclick="dismissSharedLauncher()" class="w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium transition">
+                    Edit di Studio Dulu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN STUDIO APPLICATION ==================== -->
+    <div id="studio-app" class="min-h-screen flex flex-col">
+        <!-- Navbar -->
+        <header class="sticky top-0 z-40 glass border-b border-zinc-800/80">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-none">ARForge</h1>
+                        <p class="text-[11px] text-zinc-400 hidden sm:block">Marker-Based WebAR Studio</p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="openProjectsModal()" class="py-2 px-3 sm:px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+                        <span class="hidden sm:inline">Proyek</span>
+                        <span id="cloud-count-badge" class="px-1.5 py-0.5 rounded-md bg-zinc-800 text-[10px] text-zinc-300 font-mono">0</span>
+                    </button>
+                    <button onclick="openShareModal()" class="py-2 px-3 sm:px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-2">
+                        <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                        <span>Share & QR</span>
+                    </button>
+                    <button onclick="launchARViewer()" class="py-2 px-3.5 sm:px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs sm:text-sm font-semibold transition shadow-lg shadow-indigo-600/25 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <span>Mulai AR</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- LEFT COLUMN: Editor Controls (5 cols on desktop) -->
+            <section class="lg:col-span-5 flex flex-col gap-5">
+
+                <!-- Step Tabs -->
+                <div class="grid grid-cols-3 p-1 rounded-2xl bg-zinc-900 border border-zinc-800">
+                    <button id="tab-btn-marker" onclick="switchEditorTab('marker')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow">
+                        1. Marker
+                    </button>
+                    <button id="tab-btn-content" onclick="switchEditorTab('content')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-zinc-400 hover:text-zinc-200">
+                        2. Konten AR
+                    </button>
+                    <button id="tab-btn-transform" onclick="switchEditorTab('transform')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-zinc-400 hover:text-zinc-200">
+                        3. Posisi
+                    </button>
+                </div>
+
+                <!-- ==================== TAB 1: MARKER ==================== -->
+                <div id="panel-marker" class="glass rounded-3xl p-5 flex flex-col gap-4">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Pilih atau Unggah Marker</h2>
+                        <p class="text-xs text-zinc-400 mt-1">Gunakan preset Hiro/Kanji atau unggah gambar sendiri untuk otomatis membuat file pola <code>.patt</code>.</p>
+                    </div>
+
+                    <!-- Marker Preset Buttons -->
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button id="marker-btn-hiro" onclick="selectMarkerType('hiro')" class="p-3 rounded-2xl border border-indigo-500 bg-indigo-500/15 text-center transition">
+                            <div class="text-xs font-bold text-white">Hiro</div>
+                            <div class="text-[10px] text-indigo-300 mt-0.5">Preset Standar</div>
+                        </button>
+                        <button id="marker-btn-kanji" onclick="selectMarkerType('kanji')" class="p-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 text-center transition">
+                            <div class="text-xs font-bold text-zinc-200">Kanji</div>
+                            <div class="text-[10px] text-zinc-400 mt-0.5">Preset Alternatif</div>
+                        </button>
+                        <button id="marker-btn-custom" onclick="selectMarkerType('custom')" class="p-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 text-center transition">
+                            <div class="text-xs font-bold text-zinc-200">Kustom</div>
+                            <div class="text-[10px] text-zinc-400 mt-0.5">Unggah Gambar</div>
+                        </button>
+                    </div>
+
+                    <!-- Custom Marker Upload Box -->
+                    <div id="custom-marker-upload-box" class="hidden">
+                        <label class="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-zinc-700 hover:border-indigo-500 bg-zinc-900/60 cursor-pointer transition text-center">
+                            <svg class="w-7 h-7 text-indigo-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                            <span class="text-xs font-semibold text-white">Unggah Gambar Marker (PNG / JPG)</span>
+                            <span class="text-[11px] text-zinc-400 mt-0.5">Pilih gambar kontras tinggi & tidak simetris</span>
+                            <input type="file" id="custom-marker-input" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleCustomMarkerUpload(event)">
+                        </label>
+                    </div>
+
+                    <!-- Marker Card Preview -->
+                    <div class="p-4 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex flex-col sm:flex-row items-center gap-4">
+                        <canvas id="marker-preview-canvas" width="220" height="220" class="w-32 h-32 rounded-xl bg-white shadow-md shrink-0"></canvas>
+                        <div class="flex-1 text-center sm:text-left min-w-0">
+                            <span class="text-[10px] uppercase tracking-wider font-semibold text-indigo-400">Marker Aktif</span>
+                            <h3 id="active-marker-title" class="text-sm font-bold text-white truncate mt-0.5">Preset Hiro</h3>
+                            <p class="text-[11px] text-zinc-400 mt-1 leading-relaxed">Cetak atau tampilkan kartu marker ini di layar lain, lalu arahkan kamera AR ke gambar tersebut.</p>
+                            <div class="flex flex-wrap justify-center sm:justify-start gap-2 mt-3">
+                                <button onclick="downloadPrintableMarker()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition">
+                                    Unduh Kartu Marker
+                                </button>
+                                <button id="btn-download-patt" onclick="downloadCustomPatt()" class="hidden py-1.5 px-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-semibold text-indigo-300 transition">
+                                    Unduh .patt
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== TAB 2: KONTEN AR ==================== -->
+                <div id="panel-content" class="hidden glass rounded-3xl p-5 flex flex-col gap-4">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Pilih Jenis Konten AR</h2>
+                        <p class="text-xs text-zinc-400 mt-1">Tentukan media yang muncul di atas marker saat terdeteksi kamera.</p>
+                    </div>
+
+                    <!-- 4 Content Types -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button id="ctype-btn-3d" onclick="selectContentType('3d')" class="p-3 rounded-2xl border border-indigo-500 bg-indigo-500/15 text-left transition flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-white">Model 3D</div>
+                                <div class="text-[10px] text-zinc-400">.glb / .gltf</div>
+                            </div>
+                        </button>
+                        <button id="ctype-btn-video" onclick="selectContentType('video')" class="p-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 text-left transition flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-zinc-800 text-pink-400 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-zinc-200">Video</div>
+                                <div class="text-[10px] text-zinc-400">.mp4 / .webm</div>
+                            </div>
+                        </button>
+                        <button id="ctype-btn-audio" onclick="selectContentType('audio')" class="p-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 text-left transition flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-zinc-800 text-emerald-400 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-zinc-200">Audio</div>
+                                <div class="text-[10px] text-zinc-400">.mp3 / .wav</div>
+                            </div>
+                        </button>
+                        <button id="ctype-btn-360" onclick="selectContentType('360')" class="p-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 text-left transition flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-zinc-800 text-sky-400 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-zinc-200">Foto 360°</div>
+                                <div class="text-[10px] text-zinc-400">Equirectangular</div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Local File Upload -->
+                    <label class="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-zinc-700 hover:border-indigo-500 bg-zinc-900/60 cursor-pointer transition text-center">
+                        <svg class="w-7 h-7 text-indigo-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                        <span id="upload-asset-label" class="text-xs font-semibold text-white">Unggah File 3D (.glb / .gltf)</span>
+                        <span class="text-[11px] text-zinc-400 mt-0.5">Klik untuk memilih file dari perangkat</span>
+                        <input type="file" id="asset-file-input" accept=".glb,.gltf" class="hidden" onchange="handleAssetFileUpload(event)">
+                    </label>
+
+                    <!-- Public URL Input -->
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Atau Tempel URL Aset Publik (HTTPS + CORS)</label>
+                        <div class="flex gap-2">
+                            <input type="url" id="asset-url-input" placeholder="https://example.com/model.glb" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
+                            <button onclick="applyAssetUrl()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0">
+                                Terapkan
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Active Asset Status -->
+                    <div class="p-3 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">Aset Aktif</div>
+                            <div id="active-asset-name" class="text-xs font-bold text-indigo-300 truncate mt-0.5">Demo Kristal 3D Bawaan</div>
+                        </div>
+                        <button onclick="resetToDemoAsset()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-[11px] font-medium text-zinc-300 transition shrink-0">
+                            Reset Demo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ==================== TAB 3: POSISI & TRANSFORMASI ==================== -->
+                <div id="panel-transform" class="hidden glass rounded-3xl p-5 flex flex-col gap-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-bold text-white">Posisi & Skala Konten</h2>
+                            <p class="text-xs text-zinc-400 mt-0.5">Atur ukuran, ketinggian, dan rotasi di atas marker.</p>
+                        </div>
+                        <button onclick="resetTransform()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition">
+                            Reset
+                        </button>
+                    </div>
+
+                    <!-- Scale -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-zinc-300 font-medium">Skala (Ukuran)</span>
+                            <span id="val-scale" class="font-mono text-indigo-400">1.0x</span>
+                        </div>
+                        <input type="range" id="ctrl-scale" min="0.2" max="3.0" step="0.1" value="1.0" oninput="updateTransformFromUI()" class="w-full">
+                    </div>
+
+                    <!-- Pos Y -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-zinc-300 font-medium">Ketinggian (Sumbu Y)</span>
+                            <span id="val-pos-y" class="font-mono text-indigo-400">0.6</span>
+                        </div>
+                        <input type="range" id="ctrl-pos-y" min="-0.5" max="2.5" step="0.1" value="0.6" oninput="updateTransformFromUI()" class="w-full">
+                    </div>
+
+                    <!-- Rot X -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-zinc-300 font-medium">Rotasi X (Kemiringan)</span>
+                            <span id="val-rot-x" class="font-mono text-indigo-400">0°</span>
+                        </div>
+                        <input type="range" id="ctrl-rot-x" min="-180" max="180" step="5" value="0" oninput="updateTransformFromUI()" class="w-full">
+                    </div>
+
+                    <!-- Rot Y -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-zinc-300 font-medium">Rotasi Y (Hadap)</span>
+                            <span id="val-rot-y" class="font-mono text-indigo-400">0°</span>
+                        </div>
+                        <input type="range" id="ctrl-rot-y" min="-180" max="180" step="5" value="0" oninput="updateTransformFromUI()" class="w-full">
+                    </div>
+
+                    <!-- Auto Rotate -->
+                    <label class="flex items-center justify-between p-3 rounded-2xl bg-zinc-900/90 border border-zinc-800 cursor-pointer">
+                        <span class="text-xs font-medium text-zinc-200">Putar Otomatis (Auto-Rotate)</span>
+                        <input type="checkbox" id="ctrl-autorotate" checked onchange="updateTransformFromUI()" class="w-4 h-4 accent-indigo-500 rounded">
+                    </label>
+                </div>
+
+                <!-- Quick Tips Card -->
+                <div class="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 text-xs text-zinc-400 leading-relaxed">
+                    <strong class="text-zinc-200">Tips AR:</strong> Pastikan situs dibuka melalui <strong>HTTPS</strong> di tab browser penuh (bukan preview iframe) agar izin kamera berjalan lancar di HP/iPad maupun desktop.
+                </div>
+            </section>
+
+            <!-- RIGHT COLUMN: Live 3D Stage Preview (7 cols on desktop) -->
+            <section class="lg:col-span-7 flex flex-col">
+                <div class="glass rounded-3xl overflow-hidden flex flex-col flex-1 min-h-[420px] lg:min-h-[560px] relative border border-zinc-800">
+                    <!-- Stage Top Overlay -->
+                    <div class="absolute top-4 left-4 right-4 z-10 flex items-center justify-between pointer-events-none">
+                        <div class="flex items-center gap-2">
+                            <span class="glass px-3 py-1.5 rounded-full text-[11px] font-semibold text-zinc-200 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                Pratinjau 3D Live
+                            </span>
+                            <span id="stage-type-badge" class="glass px-3 py-1.5 rounded-full text-[11px] font-semibold text-indigo-300">
+                                Model 3D
+                            </span>
+                        </div>
+                        <span class="hidden sm:inline-block glass px-3 py-1.5 rounded-full text-[11px] text-zinc-400">
+                            Geser untuk memutar kamera
+                        </span>
+                    </div>
+
+                    <!-- Three.js Canvas Container -->
+                    <div id="studio-preview-container" class="flex-1 w-full h-full min-h-[380px] cursor-grab active:cursor-grabbing relative"></div>
+
+                    <!-- Stage Bottom Bar -->
+                    <div class="p-4 border-t border-zinc-800/80 bg-zinc-950/70 flex flex-wrap items-center justify-between gap-3">
+                        <div class="text-xs text-zinc-400">
+                            Marker: <strong id="stage-marker-label" class="text-zinc-200">HIRO</strong> • Konten siap diuji di kamera AR.
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="openShareModal()" class="py-2 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition">
+                                Share & QR
+                            </button>
+                            <button onclick="launchARViewer()" class="py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shadow-lg shadow-indigo-600/20">
+                                Buka Kamera AR
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== SAVED PROJECTS MODAL ==================== -->
+    <div id="projects-modal" class="hidden fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-zinc-700/80 max-h-[88vh] flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-white">Proyek AR Tersimpan</h2>
+                    <p id="cloud-user-status" class="text-[11px] text-zinc-400 mt-0.5">Memeriksa penyimpanan...</p>
+                </div>
+                <button onclick="closeProjectsModal()" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div id="cloud-projects-list" class="flex-1 overflow-y-auto flex flex-col gap-2.5 pr-1 min-h-[160px]">
+                <div class="text-center text-xs text-zinc-500 py-10">Belum ada proyek yang disimpan.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SHARE & QR CODE MODAL ==================== -->
+    <div id="share-modal" class="hidden fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-zinc-700/80 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold text-white">Bagikan Pengalaman AR</h2>
+                <button onclick="closeShareModal()" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Save / Publish Section -->
+            <div class="mb-4 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-indigo-300">Simpan Proyek</span>
+                    <span id="share-cloud-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">Belum Disimpan</span>
+                </div>
+                <p id="share-storage-hint" class="text-[11px] text-zinc-400 leading-relaxed">
+                    Simpan konfigurasi proyek Anda (marker, posisi, dan aset) agar mudah dibuka ulang atau dibagikan lewat tautan & QR Code.
+                </p>
+                <div class="flex gap-2">
+                    <input type="text" id="project-name-input" placeholder="Nama proyek AR (mis. Kartu Nama 3D)" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
+                    <button id="btn-publish-cloud" onclick="publishCurrentProjectToCloud()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0">
+                        Simpan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Warning if Local Blob Files are used -->
+            <div id="share-local-warning" class="hidden mb-4 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs leading-relaxed">
+                <strong>Catatan Berbagi Lintas Perangkat:</strong> Anda menggunakan file unggahan lokal. Untuk membuka konten yang sama di perangkat lain melalui tautan/QR, gunakan <strong>URL Aset Publik (HTTPS)</strong> pada tab Konten AR.
+            </div>
+
+            <!-- QR Code Display -->
+            <div class="flex flex-col items-center bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 mb-4">
+                <div id="qrcode-box" class="p-3 bg-white rounded-2xl shadow-lg mb-3"></div>
+                <p class="text-xs text-zinc-400 text-center">Scan QR Code ini dengan kamera HP untuk langsung membuka AR Viewer</p>
+                <div class="flex gap-2 mt-3">
+                    <button onclick="downloadQRCode()" class="py-2 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition">
+                        Unduh QR Code
+                    </button>
+                    <button onclick="downloadPrintableMarker()" class="py-2 px-4 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-semibold text-indigo-300 transition">
+                        Unduh Marker
+                    </button>
+                </div>
+            </div>
+
+            <!-- Shareable Link Input -->
+            <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Tautan Langsung (Shareable Link)</label>
+                <div class="flex gap-2">
+                    <input type="text" id="share-link-input" readonly class="flex-1 px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-300 font-mono">
+                    <button onclick="copyShareLink()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0">
+                        Salin Link
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== FULLSCREEN AR VIEWER OVERLAY ==================== -->
+    <div id="ar-viewer-root" class="hidden">
+        <!-- Dynamic A-Frame Scene Mount Point -->
+        <div id="ar-scene-container"></div>
+
+        <!-- Floating AR HUD -->
+        <div id="ar-hud" class="flex flex-col justify-between p-4 sm:p-6">
+            <!-- Top Bar -->
+            <div class="flex items-start justify-between gap-3">
+                <button onclick="closeARViewer()" class="glass py-2.5 px-4 rounded-2xl text-white text-xs sm:text-sm font-semibold flex items-center gap-2 hover:bg-zinc-800/90 transition shadow-lg">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                    <span>Kembali</span>
+                </button>
+
+                <!-- Detection Status Pill -->
+                <div id="ar-status-pill" class="glass py-2 px-4 rounded-full flex items-center gap-2 shadow-lg">
+                    <span id="ar-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="ar-status-text" class="text-xs font-semibold text-zinc-100">Arahkan ke Marker...</span>
+                </div>
+
+                <!-- Helper Buttons -->
+                <button onclick="toggleMiniMarkerGuide()" class="glass py-2.5 px-3.5 rounded-2xl text-zinc-200 text-xs font-semibold hover:bg-zinc-800/90 transition shadow-lg">
+                    Info Marker
+                </button>
+            </div>
+
+            <!-- Mini Marker Guide Popup -->
+            <div id="ar-marker-guide" class="hidden self-end glass rounded-2xl p-3 w-44 text-center shadow-xl pointer-auto">
+                <p class="text-[11px] font-semibold text-zinc-200 mb-2">Target Marker:</p>
+                <img id="ar-guide-img" src="" alt="Target Marker" class="w-32 h-32 mx-auto rounded-lg bg-white object-contain mb-2">
+                <button onclick="toggleMiniMarkerGuide()" class="text-[11px] text-indigo-400 hover:underline">Tutup</button>
+            </div>
+
+            <!-- Bottom Media & Mode Controls -->
+            <div class="flex flex-wrap items-center justify-center gap-3 pb-2">
+                <!-- Video / Audio Playback Controls -->
+                <div id="ar-media-controls" class="hidden glass p-2 rounded-2xl flex items-center gap-2 shadow-xl pointer-auto">
+                    <button id="ar-play-btn" onclick="toggleARMediaPlay()" class="py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                        Play / Pause
+                    </button>
+                    <button id="ar-mute-btn" onclick="toggleARMediaMute()" class="py-2 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition">
+                        Mute
+                    </button>
+                </div>
+
+                <!-- 360 Immersive Portal Toggle -->
+                <button id="ar-360-immersive-btn" onclick="toggle360ImmersiveMode()" class="hidden glass py-2.5 px-5 rounded-2xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xl transition pointer-auto">
+                    Masuk Mode Full 360°
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Media Elements untuk Video & Audio AR -->
+    <audio id="ar-audio-player" loop crossorigin="anonymous"></audio>
+    <video id="ar-video-player" loop playsinline webkit-playsinline muted crossorigin="anonymous" class="hidden"></video>
+
+    <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
+    <script>
+        /* =====================================================================
+           1. GLOBAL STATE & CONFIGURATION
+        ===================================================================== */
+        const appState = {
+            projectName: 'Proyek AR Baru',
+            activeProjectId: null,
+
+            markerType: 'hiro',        // 'hiro' | 'kanji' | 'custom'
+            customMarkerDataUrl: null, // DataURL gambar asli
+            customMarkerThumbUrl: null,// Thumbnail terkompresi
+            customPattText: null,      // Isi teks .patt hasil generate client-side
+            customPattBlobUrl: null,   // ObjectURL .patt untuk AR.js
+
+            contentType: '3d',         // '3d' | 'video' | 'audio' | '360'
+            assetUrl: '',              // URL (blob: atau https://)
+            assetName: 'Demo Kristal 3D Bawaan',
+            isLocalAsset: false,
+            localAssetDataUrl: null,
+            localAssetTooLarge: false,
+
+            transform: {
+                scale: 1.0,
+                posY: 0.6,
+                rotX: 0,
+                rotY: 0,
+                autoRotate: true
+            },
+
+            arActive: false,
+            is360Fullscreen: false
+        };
+
+        const contentMeta = {
+            '3d': {
+                label: 'Model 3D',
+                uploadLabel: 'Unggah File 3D (.glb / .gltf)',
+                accept: '.glb,.gltf',
+                placeholder: 'https://example.com/model.glb',
+                demoName: 'Demo Kristal 3D Bawaan'
+            },
+            'video': {
+                label: 'Video',
+                uploadLabel: 'Unggah File Video (.mp4 / .webm)',
+                accept: 'video/mp4,video/webm,video/ogg',
+                placeholder: 'https://example.com/video.mp4',
+                demoName: 'Demo Layar Video Bawaan'
+            },
+            'audio': {
+                label: 'Audio',
+                uploadLabel: 'Unggah File Audio (.mp3 / .wav / .ogg)',
+                accept: 'audio/mpeg,audio/wav,audio/ogg',
+                placeholder: 'https://example.com/audio.mp3',
+                demoName: 'Demo Visualizer Audio Bawaan'
+            },
+            '360': {
+                label: 'Foto 360°',
+                uploadLabel: 'Unggah Foto 360° Equirectangular (.jpg / .png)',
+                accept: 'image/jpeg,image/png,image/webp',
+                placeholder: 'https://example.com/panorama360.jpg',
+                demoName: 'Demo Panorama 360° Bawaan'
+            }
+        };
+
+        const MAX_CLOUD_EMBED_BYTES = 650 * 1024;
+        const LOCAL_STORAGE_KEY = 'arforge_saved_projects_v1';
+        let cloudProjectsCache = [];
+
+        /* =====================================================================
+           2. TOAST NOTIFICATION SYSTEM
+        ===================================================================== */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200',
+                error: 'border-rose-500/40 bg-rose-950/90 text-rose-200',
+                info: 'border-indigo-500/40 bg-zinc-900/95 text-zinc-100'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-xs font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        /* =====================================================================
+           3. EDITOR TABS & UI NAVIGATION
+        ===================================================================== */
+        function switchEditorTab(tabName) {
+            const tabs = ['marker', 'content', 'transform'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                const panel = document.getElementById(`panel-${t}`);
+                if (t === tabName) {
+                    btn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow';
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-zinc-400 hover:text-zinc-200';
+                    panel.classList.add('hidden');
+                }
+            });
+        }
+
+        /* =====================================================================
+           4. MARKER MANAGEMENT & CLIENT-SIDE .PATT GENERATOR
+        ===================================================================== */
+        function selectMarkerType(type) {
+            appState.markerType = type;
+            const types = ['hiro', 'kanji', 'custom'];
+            types.forEach(t => {
+                const btn = document.getElementById(`marker-btn-${t}`);
+                if (t === type) {
+                    btn.className = 'p-3 rounded-2xl border border-indigo-500 bg-indigo-500/15 text-center transition';
+                } else {
+                    btn.className = 'p-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 text-center transition';
+                }
+            });
+
+            document.getElementById('custom-marker-upload-box').classList.toggle('hidden', type !== 'custom');
+            document.getElementById('btn-download-patt').classList.toggle('hidden', !(type === 'custom' && appState.customPattText));
+
+            if (type === 'hiro') {
+                document.getElementById('active-marker-title').textContent = 'Preset Hiro';
+            } else if (type === 'kanji') {
+                document.getElementById('active-marker-title').textContent = 'Preset Kanji';
+            } else if (!appState.customMarkerDataUrl) {
+                document.getElementById('active-marker-title').textContent = 'Belum ada gambar kustom';
+            }
+
+            document.getElementById('stage-marker-label').textContent = type.toUpperCase();
+            renderMarkerPreviewCanvas();
+            updateStageMarkerPlane();
+        }
+
+        /**
+         * Menghasilkan string pola ARToolKit (.patt) 16x16x3 dalam 4 rotasi (0, 90, 180, 270)
+         */
+        function generateArtkPattern(img) {
+            const size = 16;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+            let pattLines = [];
+            for (let orientation = 0; orientation < 4; orientation++) {
+                ctx.save();
+                ctx.clearRect(0, 0, size, size);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, size, size);
+                ctx.translate(size / 2, size / 2);
+                ctx.rotate((orientation * Math.PI) / 2);
+                ctx.drawImage(img, -size / 2, -size / 2, size, size);
+                ctx.restore();
+
+                const imgData = ctx.getImageData(0, 0, size, size).data;
+
+                // ARToolKit menyimpan channel BGR per baris
+                for (let ch = 2; ch >= 0; ch--) {
+                    for (let y = 0; y < size; y++) {
+                        let rowVals = [];
+                        for (let x = 0; x < size; x++) {
+                            const idx = (y * size + x) * 4 + ch;
+                            const val = imgData[idx].toString().padStart(3, ' ');
+                            rowVals.push(val);
+                        }
+                        pattLines.push(rowVals.join(' '));
+                    }
+                }
+                if (orientation < 3) pattLines.push('');
+            }
+            return pattLines.join('\n');
+        }
+
+        function handleCustomMarkerUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    try {
+                        appState.customMarkerDataUrl = e.target.result;
+                        const thumbCanvas = document.createElement('canvas');
+                        thumbCanvas.width = 240;
+                        thumbCanvas.height = 240;
+                        thumbCanvas.getContext('2d').drawImage(img, 0, 0, 240, 240);
+                        appState.customMarkerThumbUrl = thumbCanvas.toDataURL('image/jpeg', 0.78);
+
+                        const pattString = generateArtkPattern(img);
+                        appState.customPattText = pattString;
+
+                        if (appState.customPattBlobUrl) URL.revokeObjectURL(appState.customPattBlobUrl);
+                        appState.customPattBlobUrl = URL.createObjectURL(new Blob([pattString], { type: 'text/plain' }));
+
+                        appState.activeProjectId = null;
+                        document.getElementById('active-marker-title').textContent = file.name;
+                        document.getElementById('btn-download-patt').classList.remove('hidden');
+                        renderMarkerPreviewCanvas();
+                        updateStageMarkerPlane();
+                        showToast('Marker kustom & file .patt berhasil dibuat!', 'success');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Gagal memproses gambar marker.', 'error');
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function drawMarkerToCanvas(canvas, size = 220) {
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            // Latar putih luar (margin cetak)
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+
+            // Bingkai hitam ARToolKit (50% area marker)
+            const outerPad = Math.round(size * 0.08);
+            const borderSize = size - outerPad * 2;
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(outerPad, outerPad, borderSize, borderSize);
+
+            // Area gambar dalam (50% dari kotak hitam)
+            const innerSize = Math.round(borderSize * 0.54);
+            const innerOffset = Math.round((size - innerSize) / 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(innerOffset, innerOffset, innerSize, innerSize);
+
+            if (appState.markerType === 'hiro') {
+                ctx.fillStyle = '#000000';
+                ctx.font = `800 ${Math.round(innerSize * 0.42)}px Inter, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('HIRO', size / 2, size / 2 + 2);
+            } else if (appState.markerType === 'kanji') {
+                ctx.fillStyle = '#000000';
+                ctx.font = `700 ${Math.round(innerSize * 0.65)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('漢', size / 2, size / 2 + 4);
+            } else if (appState.markerType === 'custom' && appState.customMarkerDataUrl) {
+                const img = new Image();
+                img.onload = () => {
+                    ctx.drawImage(img, innerOffset, innerOffset, innerSize, innerSize);
+                    updateStageMarkerPlane();
+                };
+                img.src = appState.customMarkerDataUrl;
+            } else {
+                ctx.fillStyle = '#71717a';
+                ctx.font = `600 ${Math.round(innerSize * 0.16)}px Inter, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('UPLOAD', size / 2, size / 2);
+            }
+        }
+
+        function renderMarkerPreviewCanvas() {
+            const canvas = document.getElementById('marker-preview-canvas');
+            if (canvas) drawMarkerToCanvas(canvas, 220);
+        }
+
+        function downloadPrintableMarker() {
+            const exportCanvas = document.createElement('canvas');
+            const finishDownload = () => {
+                const link = document.createElement('a');
+                link.download = `arforge-marker-${appState.markerType}.png`;
+                link.href = exportCanvas.toDataURL('image/png');
+                link.click();
+                showToast('Kartu marker berhasil diunduh!', 'success');
+            };
+
+            if (appState.markerType === 'custom' && appState.customMarkerDataUrl) {
+                exportCanvas.width = 600;
+                exportCanvas.height = 600;
+                const ctx = exportCanvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, 600, 600);
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(48, 48, 504, 504);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(164, 164, 272, 272);
+                const img = new Image();
+                img.onload = () => {
+                    ctx.drawImage(img, 164, 164, 272, 272);
+                    finishDownload();
+                };
+                img.src = appState.customMarkerDataUrl;
+            } else {
+                drawMarkerToCanvas(exportCanvas, 600);
+                finishDownload();
+            }
+        }
+
+        function downloadCustomPatt() {
+            if (!appState.customPattText) {
+                showToast('Unggah gambar marker kustom terlebih dahulu.', 'error');
+                return;
+            }
+            const blob = new Blob([appState.customPattText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'custom-marker.patt';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('File custom-marker.patt diunduh!', 'success');
+        }
+
+        /* =====================================================================
+           5. CONTENT & ASSET SELECTION
+        ===================================================================== */
+        function selectContentType(type, keepUrl = false) {
+            appState.contentType = type;
+            const meta = contentMeta[type];
+
+            ['3d', 'video', 'audio', '360'].forEach(t => {
+                const btn = document.getElementById(`ctype-btn-${t}`);
+                if (t === type) {
+                    btn.className = 'p-3 rounded-2xl border border-indigo-500 bg-indigo-500/15 text-left transition flex items-center gap-2.5';
+                } else {
+                    btn.className = 'p-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 text-left transition flex items-center gap-2.5';
+                }
+            });
+
+            document.getElementById('upload-asset-label').textContent = meta.uploadLabel;
+            document.getElementById('asset-file-input').accept = meta.accept;
+            document.getElementById('asset-url-input').placeholder = meta.placeholder;
+            document.getElementById('stage-type-badge').textContent = meta.label;
+
+            if (!keepUrl) {
+                appState.assetUrl = '';
+                appState.assetName = meta.demoName;
+                appState.isLocalAsset = false;
+                appState.localAssetDataUrl = null;
+                appState.localAssetTooLarge = false;
+                appState.activeProjectId = null;
+                document.getElementById('asset-url-input').value = '';
+                document.getElementById('active-asset-name').textContent = meta.demoName;
+            }
+
+            rebuildPreviewContent();
+        }
+
+        function handleAssetFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            try {
+                const objectUrl = URL.createObjectURL(file);
+                appState.assetUrl = objectUrl;
+                appState.assetName = `${file.name} (Lokal)`;
+                appState.isLocalAsset = true;
+                appState.localAssetDataUrl = null;
+                appState.localAssetTooLarge = false;
+                appState.activeProjectId = null;
+
+                if (file.size <= MAX_CLOUD_EMBED_BYTES) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        appState.localAssetDataUrl = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                    showToast(`Berhasil memuat ${file.name}!`, 'success');
+                } else {
+                    appState.localAssetTooLarge = true;
+                    showToast(`${file.name} dimuat lokal (>650KB). Untuk share lintas perangkat, gunakan URL publik.`, 'info');
+                }
+
+                document.getElementById('active-asset-name').textContent = appState.assetName;
+                document.getElementById('asset-url-input').value = '';
+                rebuildPreviewContent();
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal membaca file yang diunggah.', 'error');
+            }
+        }
+
+        function applyAssetUrl() {
+            const url = document.getElementById('asset-url-input').value.trim();
+            if (!url) {
+                showToast('Masukkan URL aset terlebih dahulu.', 'error');
+                return;
+            }
+            appState.assetUrl = url;
+            appState.assetName = url.split('/').pop() || url;
+            appState.isLocalAsset = false;
+            appState.localAssetDataUrl = null;
+            appState.localAssetTooLarge = false;
+            appState.activeProjectId = null;
+            document.getElementById('active-asset-name').textContent = appState.assetName;
+            rebuildPreviewContent();
+            showToast('URL aset berhasil diterapkan!', 'success');
+        }
+
+        function resetToDemoAsset() {
+            const meta = contentMeta[appState.contentType];
+            appState.assetUrl = '';
+            appState.assetName = meta.demoName;
+            appState.isLocalAsset = false;
+            appState.localAssetDataUrl = null;
+            appState.localAssetTooLarge = false;
+            appState.activeProjectId = null;
+            document.getElementById('asset-url-input').value = '';
+            document.getElementById('active-asset-name').textContent = meta.demoName;
+            rebuildPreviewContent();
+            showToast('Kembali ke konten demo bawaan.', 'info');
+        }
+
+        /* =====================================================================
+           6. TRANSFORM CONTROLS
+        ===================================================================== */
+        function updateTransformFromUI() {
+            appState.transform.scale = parseFloat(document.getElementById('ctrl-scale').value);
+            appState.transform.posY = parseFloat(document.getElementById('ctrl-pos-y').value);
+            appState.transform.rotX = parseFloat(document.getElementById('ctrl-rot-x').value);
+            appState.transform.rotY = parseFloat(document.getElementById('ctrl-rot-y').value);
+            appState.transform.autoRotate = document.getElementById('ctrl-autorotate').checked;
+
+            document.getElementById('val-scale').textContent = `${appState.transform.scale.toFixed(1)}x`;
+            document.getElementById('val-pos-y').textContent = appState.transform.posY.toFixed(1);
+            document.getElementById('val-rot-x').textContent = `${appState.transform.rotX}°`;
+            document.getElementById('val-rot-y').textContent = `${appState.transform.rotY}°`;
+
+            applyTransformToPreview();
+        }
+
+        function resetTransform() {
+            document.getElementById('ctrl-scale').value = 1.0;
+            document.getElementById('ctrl-pos-y').value = 0.6;
+            document.getElementById('ctrl-rot-x').value = 0;
+            document.getElementById('ctrl-rot-y').value = 0;
+            document.getElementById('ctrl-autorotate').checked = true;
+            updateTransformFromUI();
+        }
+
+        /* =====================================================================
+           7. LIVE 3D STUDIO PREVIEW (THREE.JS)
+        ===================================================================== */
+        let previewScene, previewCamera, previewRenderer, previewContentGroup, markerPlaneMesh;
+        let previewAnimId = null;
+        let previewVideoEl = null;
+        let previewAudioBars = [];
+
+        // Camera orbit state
+        let isDraggingPreview = false;
+        let prevPointer = { x: 0, y: 0 };
+        let orbitTheta = Math.PI / 4;
+        let orbitPhi = Math.PI / 3;
+        let orbitRadius = 3.6;
+
+        function createDemo360Texture() {
+            const c = document.createElement('canvas');
+            c.width = 1024;
+            c.height = 512;
+            const ctx = c.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 512);
+            grad.addColorStop(0, '#0f172a');
+            grad.addColorStop(0.45, '#312e81');
+            grad.addColorStop(0.55, '#4f46e5');
+            grad.addColorStop(1, '#09090b');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 1024, 512);
+
+            // Grid garis panorama & bintang
+            ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+            ctx.lineWidth = 2;
+            for (let x = 0; x <= 1024; x += 64) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
+            }
+            for (let y = 0; y <= 512; y += 64) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke();
+            }
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 120; i++) {
+                const sx = Math.random() * 1024;
+                const sy = Math.random() * 260;
+                const r = Math.random() * 2 + 0.5;
+                ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.font = '700 36px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('DEMO PANORAMA 360°', 512, 260);
+            return c;
+        }
+
+        function initStudioPreview() {
+            const container = document.getElementById('studio-preview-container');
+            if (!container || typeof THREE === 'undefined') return;
+
+            previewScene = new THREE.Scene();
+            previewScene.background = new THREE.Color(0x0c0c10);
+
+            const w = container.clientWidth || 600;
+            const h = container.clientHeight || 420;
+            previewCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+            updateOrbitCamera();
+
+            previewRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+            previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            previewRenderer.setSize(w, h);
+            container.innerHTML = '';
+            container.appendChild(previewRenderer.domElement);
+
+            // Lighting
+            const amb = new THREE.AmbientLight(0xffffff, 0.8);
+            previewScene.add(amb);
+            const dir = new THREE.DirectionalLight(0xffffff, 1.1);
+            dir.position.set(4, 7, 5);
+            previewScene.add(dir);
+            const rim = new THREE.PointLight(0x818cf8, 1.2, 12);
+            rim.position.set(-3, 3, -3);
+            previewScene.add(rim);
+
+            // Floor Grid
+            const grid = new THREE.GridHelper(6, 18, 0x3f3f46, 0x1f1f23);
+            previewScene.add(grid);
+
+            // Marker Plane di lantai
+            const markerGeo = new THREE.PlaneGeometry(1.4, 1.4);
+            const markerMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            markerPlaneMesh = new THREE.Mesh(markerGeo, markerMat);
+            markerPlaneMesh.rotation.x = -Math.PI / 2;
+            markerPlaneMesh.position.y = 0.01;
+            previewScene.add(markerPlaneMesh);
+
+            // Content Group
+            previewContentGroup = new THREE.Group();
+            previewScene.add(previewContentGroup);
+
+            // Pointer Events (Mouse + Touch)
+            const dom = previewRenderer.domElement;
+            dom.addEventListener('pointerdown', (e) => {
+                isDraggingPreview = true;
+                prevPointer = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('pointerup', () => { isDraggingPreview = false; });
+            window.addEventListener('pointermove', (e) => {
+                if (!isDraggingPreview) return;
+                const dx = e.clientX - prevPointer.x;
+                const dy = e.clientY - prevPointer.y;
+                prevPointer = { x: e.clientX, y: e.clientY };
+                orbitTheta -= dx * 0.008;
+                orbitPhi = Math.max(0.2, Math.min(Math.PI / 2.05, orbitPhi - dy * 0.008));
+                updateOrbitCamera();
+            });
+            dom.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                orbitRadius = Math.max(1.8, Math.min(7.5, orbitRadius + e.deltaY * 0.003));
+                updateOrbitCamera();
+            }, { passive: false });
+
+            window.addEventListener('resize', resizeStudioPreview);
+
+            renderMarkerPreviewCanvas();
+            updateStageMarkerPlane();
+            rebuildPreviewContent();
+            animateStudioPreview();
+        }
+
+        function updateOrbitCamera() {
+            if (!previewCamera) return;
+            previewCamera.position.x = orbitRadius * Math.sin(orbitPhi) * Math.sin(orbitTheta);
+            previewCamera.position.y = orbitRadius * Math.cos(orbitPhi) + 0.4;
+            previewCamera.position.z = orbitRadius * Math.sin(orbitPhi) * Math.cos(orbitTheta);
+            previewCamera.lookAt(0, 0.5, 0);
+        }
+
+        function resizeStudioPreview() {
+            const container = document.getElementById('studio-preview-container');
+            if (!container || !previewRenderer || !previewCamera) return;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w > 0 && h > 0) {
+                previewCamera.aspect = w / h;
+                previewCamera.updateProjectionMatrix();
+                previewRenderer.setSize(w, h);
+            }
+        }
+
+        function updateStageMarkerPlane() {
+            if (!markerPlaneMesh) return;
+            const canvas = document.getElementById('marker-preview-canvas');
+            if (!canvas) return;
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.needsUpdate = true;
+            markerPlaneMesh.material.map = tex;
+            markerPlaneMesh.material.needsUpdate = true;
+        }
+
+        function clearPreviewContent() {
+            if (!previewContentGroup) return;
+            while (previewContentGroup.children.length > 0) {
+                previewContentGroup.remove(previewContentGroup.children[0]);
+            }
+            if (previewVideoEl) {
+                previewVideoEl.pause();
+                previewVideoEl = null;
+            }
+            previewAudioBars = [];
+        }
+
+        function rebuildPreviewContent() {
+            if (!previewContentGroup) return;
+            clearPreviewContent();
+
+            const type = appState.contentType;
+            const url = appState.assetUrl;
+
+            if (type === '3d') {
+                if (url && typeof THREE.GLTFLoader !== 'undefined') {
+                    const loader = new THREE.GLTFLoader();
+                    loader.load(
+                        url,
+                        (gltf) => {
+                            const model = gltf.scene;
+                            // Auto-normalisasi ukuran model agar pas di atas marker
+                            const box = new THREE.Box3().setFromObject(model);
+                            const size = box.getSize(new THREE.Vector3());
+                            const maxDim = Math.max(size.x, size.y, size.z) || 1;
+                            const normScale = 1.0 / maxDim;
+                            model.scale.setScalar(normScale);
+                            const center = box.getCenter(new THREE.Vector3());
+                            model.position.sub(center.multiplyScalar(normScale));
+                            previewContentGroup.add(model);
+                        },
+                        undefined,
+                        (err) => {
+                            console.error('GLTF load error:', err);
+                            showToast('Gagal memuat model 3D. Periksa format/CORS URL.', 'error');
+                            addDemo3DMesh();
+                        }
+                    );
+                } else {
+                    addDemo3DMesh();
+                }
+            } else if (type === 'video') {
+                const planeGeo = new THREE.PlaneGeometry(1.4, 0.82);
+                if (url) {
+                    previewVideoEl = document.createElement('video');
+                    previewVideoEl.src = url;
+                    previewVideoEl.loop = true;
+                    previewVideoEl.muted = true;
+                    previewVideoEl.playsInline = true;
+                    previewVideoEl.crossOrigin = 'anonymous';
+                    previewVideoEl.play().catch(() => {});
+                    const vidTex = new THREE.VideoTexture(previewVideoEl);
+                    const mat = new THREE.MeshBasicMaterial({ map: vidTex, side: THREE.DoubleSide });
+                    previewContentGroup.add(new THREE.Mesh(planeGeo, mat));
+                } else {
+                    const c = document.createElement('canvas');
+                    c.width = 512; c.height = 300;
+                    const ctx = c.getContext('2d');
+                    const g = ctx.createLinearGradient(0, 0, 512, 300);
+                    g.addColorStop(0, '#ec4899'); g.addColorStop(1, '#6366f1');
+                    ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 300);
+                    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(20, 20, 472, 260);
+                    ctx.fillStyle = '#ffffff'; ctx.font = '700 30px Inter, sans-serif';
+                    ctx.textAlign = 'center'; ctx.fillText('▶ DEMO VIDEO AR', 256, 160);
+                    const tex = new THREE.CanvasTexture(c);
+                    previewContentGroup.add(new THREE.Mesh(planeGeo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
+                }
+            } else if (type === 'audio') {
+                // Visualizer Audio 3D
+                const base = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.55, 0.6, 0.08, 32),
+                    new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.4, roughness: 0.3 })
+                );
+                base.position.y = -0.25;
+                previewContentGroup.add(base);
+
+                for (let i = 0; i < 8; i++) {
+                    const angle = (i / 8) * Math.PI * 2;
+                    const bar = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.1, 0.5, 0.1),
+                        new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.5 })
+                    );
+                    bar.position.set(Math.cos(angle) * 0.32, 0, Math.sin(angle) * 0.32);
+                    previewContentGroup.add(bar);
+                    previewAudioBars.push(bar);
+                }
+            } else if (type === '360') {
+                const sphereGeo = new THREE.SphereGeometry(0.6, 32, 24);
+                if (url) {
+                    const loader = new THREE.TextureLoader();
+                    loader.setCrossOrigin('anonymous');
+                    loader.load(
+                        url,
+                        (tex) => {
+                            previewContentGroup.add(new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
+                        },
+                        undefined,
+                        () => {
+                            const demoTex = new THREE.CanvasTexture(createDemo360Texture());
+                            previewContentGroup.add(new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ map: demoTex })));
+                        }
+                    );
+                } else {
+                    const demoTex = new THREE.CanvasTexture(createDemo360Texture());
+                    previewContentGroup.add(new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ map: demoTex })));
+                }
+            }
+
+            applyTransformToPreview();
+        }
+
+        function addDemo3DMesh() {
+            const crystal = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.48, 0),
+                new THREE.MeshStandardMaterial({
+                    color: 0x6366f1,
+                    emissive: 0x312e81,
+                    roughness: 0.2,
+                    metalness: 0.6
+                })
+            );
+            const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(0.68, 0.035, 16, 48),
+                new THREE.MeshStandardMaterial({ color: 0xa5b4fc, metalness: 0.8, roughness: 0.2 })
+            );
+            ring.rotation.x = Math.PI / 2.5;
+            previewContentGroup.add(crystal);
+            previewContentGroup.add(ring);
+        }
+
+        function applyTransformToPreview() {
+            if (!previewContentGroup) return;
+            const t = appState.transform;
+            previewContentGroup.scale.setScalar(t.scale);
+            previewContentGroup.position.y = t.posY;
+            previewContentGroup.rotation.x = THREE.MathUtils.degToRad(t.rotX);
+            previewContentGroup.rotation.y = THREE.MathUtils.degToRad(t.rotY);
+        }
+
+        function animateStudioPreview() {
+            previewAnimId = requestAnimationFrame(animateStudioPreview);
+            if (!appState.arActive && previewRenderer && previewScene && previewCamera) {
+                if (previewContentGroup && appState.transform.autoRotate) {
+                    previewContentGroup.rotation.y += 0.008;
+                }
+                if (previewAudioBars.length) {
+                    const now = performance.now() * 0.005;
+                    previewAudioBars.forEach((bar, idx) => {
+                        const s = 0.4 + Math.abs(Math.sin(now + idx * 0.7)) * 1.1;
+                        bar.scale.y = s;
+                    });
+                }
+                previewRenderer.render(previewScene, previewCamera);
+            }
+        }
+
+        /* =====================================================================
+           8. FULLSCREEN AR.JS + A-FRAME VIEWER
+        ===================================================================== */
+        function launchARViewer() {
+            if (appState.markerType === 'custom' && !appState.customPattBlobUrl) {
+                showToast('Unggah gambar marker kustom terlebih dahulu, atau pilih preset Hiro/Kanji.', 'error');
+                return;
+            }
+
+            appState.arActive = true;
+            appState.is360Fullscreen = false;
+            document.body.classList.add('ar-active');
+            document.getElementById('ar-viewer-root').classList.remove('hidden');
+
+            // Update mini marker guide image
+            const guideCanvas = document.getElementById('marker-preview-canvas');
+            if (guideCanvas) {
+                document.getElementById('ar-guide-img').src = guideCanvas.toDataURL('image/png');
+            }
+
+            // Reset HUD status
+            setARStatus(false);
+            document.getElementById('ar-media-controls').classList.toggle('hidden', !(appState.contentType === 'video' || appState.contentType === 'audio'));
+            document.getElementById('ar-360-immersive-btn').classList.toggle('hidden', appState.contentType !== '360');
+            document.getElementById('ar-360-immersive-btn').textContent = 'Masuk Mode Full 360°';
+
+            buildAFrameARScene();
+        }
+
+        function buildAFrameARScene() {
+            const container = document.getElementById('ar-scene-container');
+            container.innerHTML = '';
+
+            const t = appState.transform;
+            const scaleStr = `${t.scale} ${t.scale} ${t.scale}`;
+            const posStr = `0 ${t.posY} 0`;
+            const rotStr = `${t.rotX} ${t.rotY} 0`;
+            const animAttr = t.autoRotate
+                ? `animation="property: rotation; to: ${t.rotX} ${t.rotY + 360} 0; loop: true; dur: 9000; easing: linear"`
+                : '';
+
+            // Marker attribute
+            let markerAttr = 'preset="hiro"';
+            if (appState.markerType === 'kanji') {
+                markerAttr = 'preset="kanji"';
+            } else if (appState.markerType === 'custom' && appState.customPattBlobUrl) {
+                markerAttr = `type="pattern" url="${appState.customPattBlobUrl}"`;
+            }
+
+            // Siapkan elemen konten A-Frame
+            let contentMarkup = '';
+            const demo360DataUrl = createDemo360Texture().toDataURL('image/jpeg', 0.85);
+            const active360Src = appState.assetUrl || demo360DataUrl;
+
+            if (appState.contentType === '3d') {
+                if (appState.assetUrl) {
+                    contentMarkup = `<a-entity gltf-model="url(${appState.assetUrl})" scale="${scaleStr}" position="${posStr}" rotation="${rotStr}" ${animAttr}></a-entity>`;
+                } else {
+                    contentMarkup = `
+                        <a-entity scale="${scaleStr}" position="${posStr}" rotation="${rotStr}" ${animAttr}>
+                            <a-octahedron color="#6366f1" radius="0.45" material="metalness:0.5; roughness:0.2"></a-octahedron>
+                            <a-torus color="#a5b4fc" radius="0.65" radius-tubular="0.03" rotation="75 0 0"></a-torus>
+                        </a-entity>
+                    `;
+                }
+            } else if (appState.contentType === 'video') {
+                const vidEl = document.getElementById('ar-video-player');
+                if (appState.assetUrl) {
+                    vidEl.src = appState.assetUrl;
+                    vidEl.muted = true;
+                    vidEl.play().catch(() => {});
+                    contentMarkup = `<a-video src="#ar-video-player" width="1.6" height="0.95" scale="${scaleStr}" position="${posStr}" rotation="${rotStr}"></a-video>`;
+                } else {
+                    contentMarkup = `<a-plane color="#6366f1" width="1.5" height="0.9" scale="${scaleStr}" position="${posStr}" rotation="${rotStr}"><a-text value="DEMO VIDEO AR" align="center" color="#fff" width="3"></a-text></a-plane>`;
+                }
+            } else if (appState.contentType === 'audio') {
+                const audEl = document.getElementById('ar-audio-player');
+                if (appState.assetUrl) {
+                    audEl.src = appState.assetUrl;
+                    audEl.play().catch(() => {});
+                }
+                contentMarkup = `
+                    <a-entity scale="${scaleStr}" position="${posStr}" rotation="${rotStr}" ${animAttr}>
+                        <a-cylinder color="#10b981" radius="0.55" height="0.08" position="0 -0.25 0"></a-cylinder>
+                        <a-box color="#34d399" width="0.12" height="0.5" depth="0.12" position="0.3 0 0" animation="property: scale; to: 1 1.8 1; dir: alternate; loop: true; dur: 450"></a-box>
+                        <a-box color="#34d399" width="0.12" height="0.65" depth="0.12" position="-0.3 0 0" animation="property: scale; to: 1 1.6 1; dir: alternate; loop: true; dur: 600"></a-box>
+                        <a-box color="#34d399" width="0.12" height="0.45" depth="0.12" position="0 0 0.3" animation="property: scale; to: 1 2.0 1; dir: alternate; loop: true; dur: 520"></a-box>
+                        <a-box color="#34d399" width="0.12" height="0.55" depth="0.12" position="0 0 -0.3" animation="property: scale; to: 1 1.7 1; dir: alternate; loop: true; dur: 480"></a-box>
+                    </a-entity>
+                `;
+            } else if (appState.contentType === '360') {
+                contentMarkup = `<a-sphere src="${active360Src}" radius="0.58" scale="${scaleStr}" position="${posStr}" rotation="${rotStr}" ${animAttr}></a-sphere>`;
+            }
+
+            container.innerHTML = `
+                <a-scene
+                    id="arforge-aframe-scene"
+                    embedded
+                    vr-mode-ui="enabled: false"
+                    renderer="logarithmicDepthBuffer: true; antialias: true; alpha: true;"
+                    arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono_and_matrix;"
+                >
+                    <a-marker id="arforge-marker" ${markerAttr} emitevents="true">
+                        ${contentMarkup}
+                    </a-marker>
+                    <a-sky id="arforge-360-sky" src="${active360Src}" visible="false"></a-sky>
+                    <a-entity camera></a-entity>
+                </a-scene>
+            `;
+
+            const markerEl = document.getElementById('arforge-marker');
+            if (markerEl) {
+                markerEl.addEventListener('markerFound', () => {
+                    setARStatus(true);
+                    if (appState.contentType === 'video' && appState.assetUrl) {
+                        document.getElementById('ar-video-player').play().catch(() => {});
+                    } else if (appState.contentType === 'audio' && appState.assetUrl) {
+                        document.getElementById('ar-audio-player').play().catch(() => {});
+                    }
+                });
+                markerEl.addEventListener('markerLost', () => {
+                    setARStatus(false);
+                });
+            }
+        }
+
+        function setARStatus(found) {
+            const dot = document.getElementById('ar-status-dot');
+            const txt = document.getElementById('ar-status-text');
+            if (found) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                txt.textContent = 'Marker Terdeteksi!';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                txt.textContent = 'Arahkan ke Marker...';
+            }
+        }
+
+        function toggleMiniMarkerGuide() {
+            document.getElementById('ar-marker-guide').classList.toggle('hidden');
+        }
+
+        function toggleARMediaPlay() {
+            const el = appState.contentType === 'video'
+                ? document.getElementById('ar-video-player')
+                : document.getElementById('ar-audio-player');
+            if (!el || !el.src) {
+                showToast('Tidak ada media aktif untuk diputar.', 'info');
+                return;
+            }
+            if (el.paused) el.play().catch(() => {});
+            else el.pause();
+        }
+
+        function toggleARMediaMute() {
+            const el = appState.contentType === 'video'
+                ? document.getElementById('ar-video-player')
+                : document.getElementById('ar-audio-player');
+            if (!el) return;
+            el.muted = !el.muted;
+            document.getElementById('ar-mute-btn').textContent = el.muted ? 'Unmute' : 'Mute';
+        }
+
+        function toggle360ImmersiveMode() {
+            const sky = document.getElementById('arforge-360-sky');
+            const btn = document.getElementById('ar-360-immersive-btn');
+            if (!sky) return;
+            appState.is360Fullscreen = !appState.is360Fullscreen;
+            sky.setAttribute('visible', appState.is360Fullscreen ? 'true' : 'false');
+            btn.textContent = appState.is360Fullscreen ? 'Kembali ke Mode AR' : 'Masuk Mode Full 360°';
+        }
+
+        function closeARViewer() {
+            appState.arActive = false;
+
+            // Hentikan media
+            const vid = document.getElementById('ar-video-player');
+            const aud = document.getElementById('ar-audio-player');
+            if (vid) vid.pause();
+            if (aud) aud.pause();
+
+            // Matikan stream webcam AR.js dengan bersih
+            const arVideo = document.getElementById('arjs-video');
+            if (arVideo && arVideo.srcObject) {
+                arVideo.srcObject.getTracks().forEach(track => track.stop());
+                arVideo.srcObject = null;
+            }
+            if (arVideo) arVideo.remove();
+
+            document.getElementById('ar-scene-container').innerHTML = '';
+            document.getElementById('ar-viewer-root').classList.add('hidden');
+            document.getElementById('ar-marker-guide').classList.add('hidden');
+            document.body.classList.remove('ar-active');
+
+            // Reset ukuran canvas preview setelah kembali ke studio
+            setTimeout(resizeStudioPreview, 100);
+        }
+
+        /* =====================================================================
+           9. SHARE LINK, QR CODE & PROJECT STORAGE (CLOUD + LOCAL FALLBACK)
+        ===================================================================== */
+        function buildShareableUrl() {
+            const baseUrl = window.location.href.split('#')[0];
+            if (appState.activeProjectId && window.ARCloud && window.ARCloud.isCloudMode()) {
+                return `${baseUrl}#project=${appState.activeProjectId}`;
+            }
+
+            const payload = {
+                n: appState.projectName,
+                m: appState.markerType === 'custom' ? 'hiro' : appState.markerType,
+                c: appState.contentType,
+                u: appState.isLocalAsset ? '' : appState.assetUrl,
+                t: appState.transform
+            };
+            const jsonStr = JSON.stringify(payload);
+            const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
+            return `${baseUrl}#ar=${encoded}`;
+        }
+
+        function renderShareLinkAndQR() {
+            const shareUrl = buildShareableUrl();
+            document.getElementById('share-link-input').value = shareUrl;
+
+            const badge = document.getElementById('share-cloud-badge');
+            if (appState.activeProjectId) {
+                const isCloud = window.ARCloud && window.ARCloud.isCloudMode();
+                badge.textContent = isCloud ? 'Tersimpan di Cloud' : 'Tersimpan di Browser';
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            } else {
+                badge.textContent = 'Belum Disimpan';
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400';
+            }
+
+            const qrBox = document.getElementById('qrcode-box');
+            qrBox.innerHTML = '';
+            try {
+                new QRCode(qrBox, {
+                    text: shareUrl,
+                    width: 184,
+                    height: 184,
+                    colorDark: '#09090b',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } catch (err) {
+                qrBox.innerHTML = '<p class="text-xs text-rose-500 p-4">URL terlalu panjang untuk QR Code.</p>';
+            }
+        }
+
+        function openShareModal() {
+            document.getElementById('share-modal').classList.remove('hidden');
+            document.getElementById('project-name-input').value = appState.projectName || 'Proyek AR Baru';
+            const showWarn = appState.isLocalAsset && !(window.ARCloud && window.ARCloud.isCloudMode() && !appState.localAssetTooLarge);
+            document.getElementById('share-local-warning').classList.toggle('hidden', !showWarn);
+            renderShareLinkAndQR();
+        }
+
+        function closeShareModal() {
+            document.getElementById('share-modal').classList.add('hidden');
+        }
+
+        function copyShareLink() {
+            const input = document.getElementById('share-link-input');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Tautan AR berhasil disalin!', 'success');
+            } catch (err) {
+                showToast('Gagal menyalin tautan otomatis.', 'error');
+            }
+        }
+
+        function downloadQRCode() {
+            const qrCanvas = document.querySelector('#qrcode-box canvas');
+            const qrImg = document.querySelector('#qrcode-box img');
+            let dataUrl = '';
+            if (qrCanvas) dataUrl = qrCanvas.toDataURL('image/png');
+            else if (qrImg) dataUrl = qrImg.src;
+
+            if (!dataUrl) {
+                showToast('QR Code belum tersedia.', 'error');
+                return;
+            }
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = 'arforge-qrcode.png';
+            a.click();
+            showToast('QR Code diunduh!', 'success');
+        }
+
+        async function publishCurrentProjectToCloud() {
+            const btn = document.getElementById('btn-publish-cloud');
+            const nameInput = document.getElementById('project-name-input').value.trim();
+            appState.projectName = nameInput || 'Proyek AR Tanpa Nama';
+
+            btn.disabled = true;
+            btn.textContent = 'Menyimpan...';
+
+            try {
+                let savedAssetUrl = '';
+                if (!appState.isLocalAsset && appState.assetUrl) {
+                    savedAssetUrl = appState.assetUrl;
+                } else if (appState.isLocalAsset && appState.localAssetDataUrl) {
+                    savedAssetUrl = appState.localAssetDataUrl;
+                }
+
+                const payload = {
+                    name: appState.projectName,
+                    markerType: appState.markerType,
+                    customPattText: appState.markerType === 'custom' ? (appState.customPattText || '') : '',
+                    customMarkerThumbUrl: appState.markerType === 'custom' ? (appState.customMarkerThumbUrl || '') : '',
+                    contentType: appState.contentType,
+                    assetUrl: savedAssetUrl,
+                    assetName: appState.assetName,
+                    transform: { ...appState.transform },
+                    updatedAt: Date.now()
+                };
+
+                if (window.ARCloud && window.ARCloud.isReady()) {
+                    const projectId = await window.ARCloud.saveProject(payload, appState.activeProjectId);
+                    appState.activeProjectId = projectId;
+                    renderShareLinkAndQR();
+                    showToast('Proyek berhasil disimpan ke Cloud!', 'success');
+                } else {
+                    // Fallback penyimpanan lokal browser (agar tetap berfungsi penuh di GitHub Pages)
+                    const localId = appState.activeProjectId || ('local_' + Date.now());
+                    const list = loadLocalProjects();
+                    const idx = list.findIndex(p => p.id === localId);
+                    const record = { id: localId, ...payload };
+                    if (idx >= 0) list[idx] = record;
+                    else list.unshift(record);
+                    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
+                    cloudProjectsCache = list;
+                    appState.activeProjectId = localId;
+                    renderCloudProjectsList();
+                    renderShareLinkAndQR();
+                    showToast('Proyek disimpan di penyimpanan lokal browser!', 'success');
+                }
+            } catch (err) {
+                console.error('Save project error:', err);
+                showToast('Gagal menyimpan proyek. Ukuran file mungkin terlalu besar.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Simpan';
+            }
+        }
+
+        function loadLocalProjects() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function openProjectsModal() {
+            document.getElementById('projects-modal').classList.remove('hidden');
+            renderCloudProjectsList();
+        }
+
+        function closeProjectsModal() {
+            document.getElementById('projects-modal').classList.add('hidden');
+        }
+
+        function renderCloudProjectsList() {
+            const container = document.getElementById('cloud-projects-list');
+            const badge = document.getElementById('cloud-count-badge');
+            badge.textContent = cloudProjectsCache.length;
+
+            if (!cloudProjectsCache.length) {
+                container.innerHTML = '<div class="text-center text-xs text-zinc-500 py-10">Belum ada proyek yang disimpan. Klik "Share & QR" lalu simpan proyek pertama Anda!</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            cloudProjectsCache.forEach(proj => {
+                const row = document.createElement('div');
+                row.className = 'p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-between gap-3';
+
+                const info = document.createElement('div');
+                info.className = 'min-w-0 flex-1';
+
+                const title = document.createElement('div');
+                title.className = 'text-xs font-bold text-white truncate';
+                title.textContent = proj.name || 'Proyek AR';
+
+                const meta = document.createElement('div');
+                meta.className = 'text-[11px] text-zinc-400 mt-0.5 truncate';
+                const cLabel = contentMeta[proj.contentType]?.label || proj.contentType;
+                meta.textContent = `Marker: ${(proj.markerType || 'hiro').toUpperCase()} • ${cLabel}`;
+
+                info.appendChild(title);
+                info.appendChild(meta);
+
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center gap-1.5 shrink-0';
+
+                const loadBtn = document.createElement('button');
+                loadBtn.className = 'py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[11px] font-semibold text-white transition';
+                loadBtn.textContent = 'Muat';
+                loadBtn.onclick = () => {
+                    applyLoadedCloudProject(proj, false);
+                    closeProjectsModal();
+                    showToast(`Proyek "${proj.name}" berhasil dimuat!`, 'success');
+                };
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'py-1.5 px-2.5 rounded-lg bg-zinc-800 hover:bg-rose-600/80 text-[11px] font-medium text-zinc-300 hover:text-white transition';
+                delBtn.textContent = 'Hapus';
+                delBtn.onclick = async () => {
+                    if (window.ARCloud && window.ARCloud.isReady()) {
+                        await window.ARCloud.deleteProject(proj.id);
+                    } else {
+                        const list = loadLocalProjects().filter(p => p.id !== proj.id);
+                        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
+                        cloudProjectsCache = list;
+                        renderCloudProjectsList();
+                    }
+                    if (appState.activeProjectId === proj.id) appState.activeProjectId = null;
+                    showToast('Proyek dihapus.', 'info');
+                };
+
+                actions.appendChild(loadBtn);
+                actions.appendChild(delBtn);
+                row.appendChild(info);
+                row.appendChild(actions);
+                container.appendChild(row);
+            });
+        }
+
+        function applyLoadedCloudProject(proj, showLauncherModal = false) {
+            appState.activeProjectId = proj.id || null;
+            appState.projectName = proj.name || 'Proyek AR';
+
+            if (proj.markerType === 'custom' && proj.customPattText) {
+                appState.customPattText = proj.customPattText;
+                appState.customMarkerDataUrl = proj.customMarkerThumbUrl || null;
+                appState.customMarkerThumbUrl = proj.customMarkerThumbUrl || null;
+                if (appState.customPattBlobUrl) URL.revokeObjectURL(appState.customPattBlobUrl);
+                appState.customPattBlobUrl = URL.createObjectURL(new Blob([proj.customPattText], { type: 'text/plain' }));
+                selectMarkerType('custom');
+                document.getElementById('active-marker-title').textContent = `${appState.projectName}`;
+                document.getElementById('btn-download-patt').classList.remove('hidden');
+            } else {
+                selectMarkerType(proj.markerType || 'hiro');
+            }
+
+            selectContentType(proj.contentType || '3d', true);
+            if (proj.assetUrl) {
+                appState.assetUrl = proj.assetUrl;
+                appState.assetName = proj.assetName || 'Aset Tersimpan';
+                const isEmbedded = proj.assetUrl.startsWith('data:');
+                appState.isLocalAsset = isEmbedded;
+                appState.localAssetDataUrl = isEmbedded ? proj.assetUrl : null;
+                appState.localAssetTooLarge = false;
+                document.getElementById('asset-url-input').value = isEmbedded ? '' : proj.assetUrl;
+                document.getElementById('active-asset-name').textContent = appState.assetName;
+            } else {
+                const meta = contentMeta[appState.contentType];
+                appState.assetUrl = '';
+                appState.assetName = meta.demoName;
+                appState.isLocalAsset = false;
+                appState.localAssetDataUrl = null;
+                document.getElementById('asset-url-input').value = '';
+                document.getElementById('active-asset-name').textContent = meta.demoName;
+            }
+
+            if (proj.transform) {
+                document.getElementById('ctrl-scale').value = proj.transform.scale ?? 1;
+                document.getElementById('ctrl-pos-y').value = proj.transform.posY ?? 0.6;
+                document.getElementById('ctrl-rot-x').value = proj.transform.rotX ?? 0;
+                document.getElementById('ctrl-rot-y').value = proj.transform.rotY ?? 0;
+                document.getElementById('ctrl-autorotate').checked = proj.transform.autoRotate ?? true;
+                updateTransformFromUI();
+            }
+
+            rebuildPreviewContent();
+
+            if (showLauncherModal) {
+                const labelType = contentMeta[appState.contentType]?.label || 'Konten AR';
+                document.getElementById('shared-summary-text').textContent =
+                    `"${appState.projectName}" • Marker: ${appState.markerType.toUpperCase()} • Konten: ${labelType}. Ketuk tombol di bawah untuk membuka kamera AR.`;
+                document.getElementById('shared-launcher-modal').classList.remove('hidden');
+            }
+        }
+
+        function startFromSharedLink() {
+            document.getElementById('shared-launcher-modal').classList.add('hidden');
+            launchARViewer();
+        }
+
+        function dismissSharedLauncher() {
+            document.getElementById('shared-launcher-modal').classList.add('hidden');
+        }
+
+        /* =====================================================================
+           10. LOAD SHARED HASH ON STARTUP (#project= atau #ar=)
+        ===================================================================== */
+        async function checkSharedHashOnLoad() {
+            const hash = window.location.hash;
+            if (!hash) return;
+
+            if (hash.startsWith('#project=')) {
+                const projectId = hash.replace('#project=', '').trim();
+                if (!projectId) return;
+
+                let attempts = 0;
+                while ((!window.ARCloud || !window.ARCloud.isReady()) && attempts < 25) {
+                    await new Promise(r => setTimeout(r, 200));
+                    attempts++;
+                }
+
+                if (window.ARCloud && window.ARCloud.isReady()) {
+                    try {
+                        const proj = await window.ARCloud.getProjectById(projectId);
+                        if (proj) applyLoadedCloudProject(proj, true);
+                        else showToast('Proyek AR pada tautan tidak ditemukan.', 'error');
+                    } catch (err) {
+                        showToast('Gagal memuat proyek AR dari cloud.', 'error');
+                    }
+                }
+                return;
+            }
+
+            if (hash.startsWith('#ar=')) {
+                try {
+                    const encoded = hash.replace('#ar=', '');
+                    const decoded = decodeURIComponent(escape(atob(encoded)));
+                    const data = JSON.parse(decoded);
+                    applyLoadedCloudProject({
+                        name: data.n || 'Pengalaman AR',
+                        markerType: data.m || 'hiro',
+                        contentType: data.c || '3d',
+                        assetUrl: data.u || '',
+                        assetName: data.u ? (data.u.split('/').pop() || 'Aset Tautan') : '',
+                        transform: data.t || appState.transform
+                    }, true);
+                } catch (err) {
+                    console.error('Hash decode error:', err);
+                    showToast('Tautan AR tidak valid.', 'error');
+                }
+            }
+        }
+
+        window.onload = function () {
+            initStudioPreview();
+            checkSharedHashOnLoad();
+        };
+    </script>
+
+    <!-- ==================== CLOUD STORAGE ENGINE (MODULE) ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, addDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let cloudReady = false;
+
+        async function initCloudEngine() {
+            const statusEl = document.getElementById('cloud-user-status');
+            if (!firebaseConfig) {
+                // Muat proyek dari localStorage saat dijalankan mandiri (mis. GitHub Pages)
+                cloudProjectsCache = loadLocalProjects();
+                renderCloudProjectsList();
+                if (statusEl) statusEl.textContent = 'Mode Penyimpanan Lokal Browser aktif.';
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (initialAuthToken) {
+                    const cred = await signInWithCustomToken(auth, initialAuthToken);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                cloudReady = true;
+                if (statusEl) statusEl.textContent = `Terhubung ke Cloud • ID: ${currentUser.uid}`;
+
+                const projectsCol = collection(db, 'artifacts', appId, 'public', 'data', 'ar_projects');
+                onSnapshot(
+                    projectsCol,
+                    (snapshot) => {
+                        const items = [];
+                        snapshot.forEach((docSnap) => {
+                            items.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+                        items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                        cloudProjectsCache = items;
+                        renderCloudProjectsList();
+                    },
+                    (error) => {
+                        console.error('Cloud listener error:', error);
+                    }
+                );
+            } catch (err) {
+                console.error('Cloud init error:', err);
+                cloudProjectsCache = loadLocalProjects();
+                renderCloudProjectsList();
+                if (statusEl) statusEl.textContent = 'Menggunakan penyimpanan lokal browser.';
+            }
+        }
+
+        window.ARCloud = {
+            isReady: () => cloudReady && !!currentUser && !!db,
+            isCloudMode: () => cloudReady && !!currentUser && !!db,
+
+            saveProject: async (payload, existingId = null) => {
+                if (!currentUser || !db) throw new Error('Cloud belum terautentikasi.');
+                const dataToSave = {
+                    ...payload,
+                    ownerId: currentUser.uid,
+                    updatedAt: Date.now()
+                };
+
+                if (existingId && !existingId.startsWith('local_')) {
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'ar_projects', existingId);
+                    await setDoc(ref, dataToSave, { merge: true });
+                    return existingId;
+                } else {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'ar_projects');
+                    const docRef = await addDoc(colRef, dataToSave);
+                    return docRef.id;
+                }
+            },
+
+            getProjectById: async (projectId) => {
+                if (!currentUser || !db) return null;
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'ar_projects', projectId);
+                const snap = await getDoc(ref);
+                return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+            },
+
+            deleteProject: async (projectId) => {
+                if (!currentUser || !db) return;
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'ar_projects', projectId);
+                await deleteDoc(ref);
+            }
+        };
+
+        initCloudEngine();
+    </script>
+</body>
+</html>
