@@ -350,6 +350,30 @@
                         </div>
                     </div>
 
+                    <!-- 3D Animation Selector & Autoplay Box (Automatically shown when .glb/.gltf has animations) -->
+                    <div id="anim-3d-controls-box" class="hidden p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex flex-col gap-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-indigo-300" data-i18n="anim3dTitle">3D Animation Controls</span>
+                            <span id="anim-3d-count-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 font-semibold">1 Animation</span>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-medium text-zinc-300 mb-1" data-i18n="selectAnimLabel">Select Animation Clip</label>
+                            <select id="ctrl-3d-anim-clip" onchange="update3DAnimationSettings()" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white cursor-pointer"></select>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 pt-0.5">
+                            <label class="flex items-center gap-2 text-xs font-medium text-zinc-200 cursor-pointer">
+                                <input type="checkbox" id="ctrl-3d-anim-autoplay" checked onchange="update3DAnimationSettings()" class="w-4 h-4 accent-indigo-500 rounded">
+                                <span data-i18n="autoplayAnimLabel">Autoplay Animation</span>
+                            </label>
+
+                            <button type="button" id="btn-studio-3d-play" onclick="toggleStudio3DAnimPlay()" class="py-1.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-[11px] font-semibold text-white transition cursor-pointer" data-i18n="pauseAnimBtn">
+                                Pause
+                            </button>
+                        </div>
+                    </div>
+
                     <div class="p-3 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-between gap-3">
                         <div class="min-w-0">
                             <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold" data-i18n="activeAssetLabel">Active Asset</div>
@@ -408,7 +432,7 @@
                     </div>
 
                     <label class="flex items-center justify-between p-3 rounded-2xl bg-zinc-900/90 border border-zinc-800 cursor-pointer">
-                        <span class="text-xs font-medium text-zinc-200" data-i18n="autoRotateLabel">Auto-Rotate (3D)</span>
+                        <span class="text-xs font-medium text-zinc-200" data-i18n="autoRotateLabel">Auto-Rotate (Turntable Spin)</span>
                         <input type="checkbox" id="ctrl-autorotate" onchange="updateTransformFromUI()" class="w-4 h-4 accent-indigo-500 rounded">
                     </label>
                 </div>
@@ -733,6 +757,13 @@
                 demo360Name: 'Built-in 360° Panorama Demo',
                 uploadAssetHint: 'Max. 25 MB for GitHub Repo auto-upload',
                 assetUrlLabel: 'Or Paste Public Asset URL',
+                anim3dTitle: '3D Animation Controls',
+                animCountFmt: '{count} Animation(s)',
+                selectAnimLabel: 'Select Animation Clip',
+                allAnimsOption: 'All Animations (Simultaneous)',
+                autoplayAnimLabel: 'Autoplay Animation',
+                playAnimBtn: 'Play',
+                pauseAnimBtn: 'Pause',
                 activeAssetLabel: 'Active Asset',
                 resetDemoBtn: 'Reset Demo',
                 transformForPrefix: 'Position & Scale',
@@ -742,7 +773,7 @@
                 posYLabel: 'Surface Offset (0.00 = Flush)',
                 rotXLabel: 'X Rotation (0° = Flat on Target)',
                 rotYLabel: 'Facing Rotation',
-                autoRotateLabel: 'Auto-Rotate (3D)',
+                autoRotateLabel: 'Auto-Rotate (Turntable Spin)',
                 ghQuickTip: '<strong class="text-zinc-200">Multi-Target Auto-Upload:</strong> All targets & content push automatically to GitHub into <strong>1 QR Code</strong>!',
                 configureBtn: 'Configure',
                 livePreviewBadge: 'Live A-Frame Preview',
@@ -899,6 +930,13 @@
                 demo360Name: 'Demo Panorama 360° Bawaan',
                 uploadAssetHint: 'Maks. 25 MB untuk auto-upload ke GitHub Repo',
                 assetUrlLabel: 'Atau Tempel URL Aset Publik',
+                anim3dTitle: 'Kontrol Animasi 3D',
+                animCountFmt: '{count} Animasi',
+                selectAnimLabel: 'Pilih Klip Animasi',
+                allAnimsOption: 'Semua Animasi (Bersamaan)',
+                autoplayAnimLabel: 'Autoplay Animasi',
+                playAnimBtn: 'Putar',
+                pauseAnimBtn: 'Jeda',
                 activeAssetLabel: 'Aset Aktif',
                 resetDemoBtn: 'Reset Demo',
                 transformForPrefix: 'Posisi & Skala',
@@ -908,7 +946,7 @@
                 posYLabel: 'Jarak dari Permukaan Target (0.00 = Menempel)',
                 rotXLabel: 'Rotasi X (0° = Rata Sejajar Target)',
                 rotYLabel: 'Rotasi Hadap',
-                autoRotateLabel: 'Putar Otomatis (Auto-Rotate 3D)',
+                autoRotateLabel: 'Putar Otomatis (Turntable Spin)',
                 ghQuickTip: '<strong class="text-zinc-200">Auto-Upload Multi-Target:</strong> Semua target & konten otomatis di-push ke GitHub menjadi <strong>1 QR Code</strong>!',
                 configureBtn: 'Atur',
                 livePreviewBadge: 'Pratinjau A-Frame Live',
@@ -1112,28 +1150,116 @@
         }
 
         function registerCustomAFrameComponents() {
-            if (!window.AFRAME || AFRAME.components['fit-model']) return;
-            AFRAME.registerComponent('fit-model', {
-                schema: { size: { type: 'number', default: 0.9 } },
-                init: function () {
-                    this.el.addEventListener('model-loaded', () => {
-                        const obj = this.el.getObject3D('mesh');
-                        if (!obj) return;
-                        const T = AFRAME.THREE;
-                        const box = new T.Box3().setFromObject(obj);
-                        const sizeVec = box.getSize(new T.Vector3());
-                        const maxDim = Math.max(sizeVec.x, sizeVec.y, sizeVec.z) || 1;
-                        const normScale = this.data.size / maxDim;
-                        obj.scale.setScalar(normScale);
+            if (!window.AFRAME) return;
 
-                        const centeredBox = new T.Box3().setFromObject(obj);
-                        const center = centeredBox.getCenter(new T.Vector3());
-                        obj.position.x -= center.x;
-                        obj.position.z -= center.z;
-                        obj.position.y -= centeredBox.min.y;
-                    });
-                }
-            });
+            if (!AFRAME.components['fit-model']) {
+                AFRAME.registerComponent('fit-model', {
+                    schema: { size: { type: 'number', default: 0.9 } },
+                    init: function () {
+                        this.el.addEventListener('model-loaded', () => {
+                            const obj = this.el.getObject3D('mesh');
+                            if (!obj) return;
+                            const T = AFRAME.THREE;
+                            obj.updateMatrixWorld(true);
+                            const box = new T.Box3().setFromObject(obj);
+                            if (box.isEmpty()) return;
+                            const sizeVec = box.getSize(new T.Vector3());
+                            const maxDim = Math.max(sizeVec.x, sizeVec.y, sizeVec.z) || 1;
+                            const normScale = this.data.size / maxDim;
+                            obj.scale.multiplyScalar(normScale);
+                            obj.updateMatrixWorld(true);
+
+                            // Place model base (min.y) flush at y = 0 so it never floats
+                            const centeredBox = new T.Box3().setFromObject(obj);
+                            const center = centeredBox.getCenter(new T.Vector3());
+                            obj.position.x -= center.x;
+                            obj.position.z -= center.z;
+                            obj.position.y -= centeredBox.min.y;
+                        });
+                    }
+                });
+            }
+
+            if (!AFRAME.components['glb-animator']) {
+                AFRAME.registerComponent('glb-animator', {
+                    schema: {
+                        clip: { type: 'string', default: '' },
+                        autoplay: { type: 'boolean', default: true },
+                        isStudio: { type: 'boolean', default: false },
+                        targetIdx: { type: 'number', default: 0 }
+                    },
+                    init: function () {
+                        this.mixer = null;
+                        this.actions = [];
+                        this.clips = [];
+                        this.paused = false;
+
+                        this.el.addEventListener('model-loaded', (e) => {
+                            const model = (e.detail && e.detail.model) || this.el.getObject3D('mesh');
+                            const clips = (e.detail && e.detail.model && e.detail.model.animations)
+                                || (model && model.animations)
+                                || [];
+                            this.clips = clips;
+
+                            if (this.data.isStudio) {
+                                handleStudioModelAnimationsLoaded(this.data.targetIdx, clips);
+                            }
+
+                            if (clips.length > 0 && model) {
+                                this.mixer = new AFRAME.THREE.AnimationMixer(model);
+                                this.applyClip();
+                            }
+                        });
+                    },
+                    update: function (oldData) {
+                        if (!this.mixer) return;
+                        if (oldData.clip !== this.data.clip || oldData.autoplay !== this.data.autoplay) {
+                            this.applyClip();
+                        }
+                    },
+                    applyClip: function () {
+                        if (!this.mixer || !this.clips.length) return;
+                        this.mixer.stopAllAction();
+                        this.actions = [];
+
+                        const sel = this.data.clip;
+                        let selectedClips = [];
+                        if (sel === '__all__') {
+                            selectedClips = this.clips;
+                        } else if (sel !== '') {
+                            const found = this.clips.find((c, i) => c.name === sel || String(i) === sel);
+                            selectedClips = found ? [found] : [this.clips[0]];
+                        } else {
+                            selectedClips = [this.clips[0]];
+                        }
+
+                        selectedClips.forEach(clip => {
+                            const action = this.mixer.clipAction(clip);
+                            action.reset();
+                            action.setLoop(AFRAME.THREE.LoopRepeat, Infinity);
+                            action.play();
+                            action.paused = !this.data.autoplay;
+                            this.actions.push(action);
+                        });
+                        this.paused = !this.data.autoplay;
+                    },
+                    setPaused: function (pauseState) {
+                        this.paused = !!pauseState;
+                        this.actions.forEach(a => { a.paused = this.paused; });
+                    },
+                    tick: function (time, delta) {
+                        if (this.mixer && !this.paused) {
+                            this.mixer.update(delta / 1000);
+                        }
+                    },
+                    remove: function () {
+                        if (this.mixer) {
+                            this.mixer.stopAllAction();
+                            this.mixer = null;
+                        }
+                    }
+                });
+            }
         }
 
         async function ensureStudioLibs() {
@@ -1225,6 +1351,11 @@
                 localAssetDataUrl: null,
                 localAssetTooLarge: false,
 
+                // 3D Animation Settings
+                availableAnimations: [], // [{ index, name, duration }]
+                animClip: '',            // '' = first clip, '__all__' = all clips, or clip name
+                animAutoplay: true,
+
                 transform: {
                     scale: 1.0,
                     posY: 0.0,
@@ -1294,7 +1425,7 @@
         let cloudProjectsCache = [];
 
         /* =====================================================================
-           3. MULTI-TARGET SWITCHER UI
+           3. MULTI-TARGET SWITCHER UI & 3D ANIMATION CONTROLS
         ===================================================================== */
         function renderTargetPills() {
             const container = document.getElementById('target-pills-container');
@@ -1374,6 +1505,103 @@
             syncUIWithActiveTarget();
         }
 
+        function handleStudioModelAnimationsLoaded(targetIdx, clips) {
+            const tgt = appState.targets[targetIdx];
+            if (!tgt) return;
+            tgt.availableAnimations = (clips || []).map((c, i) => ({
+                index: i,
+                name: c.name || `Animation ${i + 1}`,
+                duration: c.duration || 0
+            }));
+            if (targetIdx === appState.activeTargetIndex) {
+                render3DAnimationControlsUI();
+            }
+        }
+
+        function render3DAnimationControlsUI() {
+            const tgt = getActiveTarget();
+            const box = document.getElementById('anim-3d-controls-box');
+            const selectEl = document.getElementById('ctrl-3d-anim-clip');
+            const autoplayEl = document.getElementById('ctrl-3d-anim-autoplay');
+            const countBadge = document.getElementById('anim-3d-count-badge');
+            const playBtn = document.getElementById('btn-studio-3d-play');
+            if (!box || !selectEl) return;
+
+            const anims = tgt.availableAnimations || [];
+            if (tgt.contentType !== '3d' || !tgt.assetUrl || anims.length === 0) {
+                box.classList.add('hidden');
+                return;
+            }
+
+            box.classList.remove('hidden');
+            if (countBadge) countBadge.textContent = t('animCountFmt', { count: anims.length });
+
+            selectEl.innerHTML = '';
+            if (anims.length > 1) {
+                const allOpt = document.createElement('option');
+                allOpt.value = '__all__';
+                allOpt.textContent = t('allAnimsOption');
+                selectEl.appendChild(allOpt);
+            }
+
+            anims.forEach((anim, idx) => {
+                const opt = document.createElement('option');
+                opt.value = anim.name;
+                const durTxt = anim.duration ? ` (${anim.duration.toFixed(1)}s)` : '';
+                opt.textContent = `${idx + 1}. ${anim.name}${durTxt}`;
+                selectEl.appendChild(opt);
+            });
+
+            if (tgt.animClip && Array.from(selectEl.options).some(o => o.value === tgt.animClip)) {
+                selectEl.value = tgt.animClip;
+            } else {
+                selectEl.value = anims[0].name;
+                tgt.animClip = anims[0].name;
+            }
+
+            const isAuto = tgt.animAutoplay !== false;
+            if (autoplayEl) autoplayEl.checked = isAuto;
+            if (playBtn) playBtn.textContent = isAuto ? t('pauseAnimBtn') : t('playAnimBtn');
+        }
+
+        function update3DAnimationSettings() {
+            const tgt = getActiveTarget();
+            const selectEl = document.getElementById('ctrl-3d-anim-clip');
+            const autoplayEl = document.getElementById('ctrl-3d-anim-autoplay');
+            const playBtn = document.getElementById('btn-studio-3d-play');
+
+            if (selectEl) tgt.animClip = selectEl.value;
+            if (autoplayEl) tgt.animAutoplay = autoplayEl.checked;
+            appState.publishedGitHubConfigPath = '';
+
+            if (playBtn) {
+                playBtn.textContent = tgt.animAutoplay ? t('pauseAnimBtn') : t('playAnimBtn');
+            }
+
+            const studioModel = document.getElementById('studio-3d-model-entity');
+            if (studioModel) {
+                studioModel.setAttribute('glb-animator', {
+                    clip: tgt.animClip || '',
+                    autoplay: tgt.animAutoplay !== false,
+                    isStudio: true,
+                    targetIdx: appState.activeTargetIndex
+                });
+            }
+        }
+
+        function toggleStudio3DAnimPlay() {
+            const studioModel = document.getElementById('studio-3d-model-entity');
+            const playBtn = document.getElementById('btn-studio-3d-play');
+            if (!studioModel || !studioModel.components['glb-animator']) return;
+
+            const animComp = studioModel.components['glb-animator'];
+            const nextPaused = !animComp.paused;
+            animComp.setPaused(nextPaused);
+            if (playBtn) {
+                playBtn.textContent = nextPaused ? t('playAnimBtn') : t('pauseAnimBtn');
+            }
+        }
+
         function syncUIWithActiveTarget() {
             const tgt = getActiveTarget();
             const num = appState.activeTargetIndex + 1;
@@ -1409,6 +1637,7 @@
             document.getElementById('val-rot-y').textContent = `${tgt.transform.rotY}°`;
 
             selectContentType(tgt.contentType, true);
+            render3DAnimationControlsUI();
             updateTargetPanelUI(true);
         }
 
@@ -1673,6 +1902,8 @@
                         assetUrl: t.isLocalAsset ? '' : (t.assetUrl || ''),
                         assetName: t.assetName || '',
                         videoAspect: Number((t.videoAspect || (16 / 9)).toFixed(3)),
+                        animClip: t.animClip || '',
+                        animAutoplay: t.animAutoplay !== false,
                         transform: { ...t.transform }
                     }))
                 };
@@ -2105,6 +2336,7 @@
                 updateTransformFromUI();
                 resetToDemoAsset(true);
             }
+            render3DAnimationControlsUI();
             rebuildPreviewContent();
         }
 
@@ -2135,6 +2367,9 @@
             tgt.localAssetFile = file;
             tgt.localAssetDataUrl = null;
             tgt.localAssetTooLarge = file.size > MAX_CLOUD_EMBED_BYTES;
+            tgt.availableAnimations = [];
+            tgt.animClip = '';
+            tgt.animAutoplay = true;
             appState.publishedGitHubConfigPath = '';
 
             document.getElementById('asset-url-input').value = '';
@@ -2151,6 +2386,7 @@
                 reader.readAsDataURL(file);
             }
 
+            render3DAnimationControlsUI();
             rebuildPreviewContent();
             showToast(t('toastAssetLoaded', { name: file.name, num: appState.activeTargetIndex + 1 }), 'success');
         }
@@ -2171,12 +2407,16 @@
             tgt.localAssetFile = null;
             tgt.localAssetDataUrl = null;
             tgt.localAssetTooLarge = false;
+            tgt.availableAnimations = [];
+            tgt.animClip = '';
+            tgt.animAutoplay = true;
             appState.publishedGitHubConfigPath = '';
 
             document.getElementById('active-asset-name').textContent = tgt.assetName;
             if (tgt.contentType === 'video') {
                 probeVideoAspectFromUrl(resolved, tgt);
             }
+            render3DAnimationControlsUI();
             rebuildPreviewContent();
             showToast(t('toastAssetUrlApplied'), 'success');
         }
@@ -2190,12 +2430,16 @@
             tgt.localAssetFile = null;
             tgt.localAssetDataUrl = null;
             tgt.localAssetTooLarge = false;
+            tgt.availableAnimations = [];
+            tgt.animClip = '';
+            tgt.animAutoplay = true;
             appState.publishedGitHubConfigPath = '';
 
             document.getElementById('asset-url-input').value = '';
             document.getElementById('asset-file-input').value = '';
             document.getElementById('active-asset-name').textContent = demoName;
 
+            render3DAnimationControlsUI();
             rebuildPreviewContent();
             if (!silent) showToast(t('toastResetDemo'), 'info');
         }
@@ -2424,7 +2668,10 @@
             if (type === '3d') {
                 const rotOffset = isMindAR ? 'rotation="90 0 0"' : '';
                 if (url) {
-                    return `<a-entity gltf-model="url(${url})" fit-model="size: 0.85" ${rotOffset}></a-entity>`;
+                    const modelId = isStudio ? 'studio-3d-model-entity' : `ar-3d-model-${idx}`;
+                    const safeClip = String(tgt.animClip || '').replace(/"/g, '&quot;').replace(/;/g, ' ');
+                    const autoPlayFlag = tgt.animAutoplay !== false ? 'true' : 'false';
+                    return `<a-entity id="${modelId}" gltf-model="url(${url})" fit-model="size: 0.85" glb-animator="clip: ${safeClip}; autoplay: ${autoPlayFlag}; isStudio: ${isStudio}; targetIdx: ${idx}" ${rotOffset}></a-entity>`;
                 }
                 return `
                     <a-entity ${rotOffset}>
@@ -2528,7 +2775,7 @@
         }
 
         /* =====================================================================
-           10. FULLSCREEN AR VIEWER (BORDERLESS MULTI-TARGET MINDAR)
+           10. FULLSCREEN AR VIEWER (STABILIZED BORDERLESS MULTI-TARGET MINDAR)
         ===================================================================== */
         function prepareARMediaPool() {
             const pool = document.getElementById('ar-media-pool');
@@ -2642,8 +2889,9 @@
 
         function updateARMediaButtons() {
             const hasMedia = appState.targets.some(t => t.contentType === 'video' || t.contentType === 'audio');
+            const has3D = appState.targets.some(t => t.contentType === '3d' && t.assetUrl);
             const has360 = appState.targets.some(t => t.contentType === '360');
-            document.getElementById('ar-play-btn').classList.toggle('hidden', !hasMedia);
+            document.getElementById('ar-play-btn').classList.toggle('hidden', !(hasMedia || has3D));
             document.getElementById('ar-mute-btn').classList.toggle('hidden', !hasMedia);
             document.getElementById('ar-360-immersive-btn').classList.toggle('hidden', !has360);
             document.getElementById('ar-360-immersive-btn').textContent = appState.is360Fullscreen ? t('modeBackAr') : t('modeFull360');
@@ -2700,11 +2948,12 @@
                 ? `<a-sky id="arforge-360-sky" src="#arforge-360-tex-${first360Idx}" visible="false"></a-sky>`
                 : '';
 
+            // Tuned filterMinCF, filterBeta, warmupTolerance, and missTolerance for jitter-free stable tracking
             container.innerHTML = `
                 <a-scene
                     id="arforge-mind-scene"
                     embedded
-                    mindar-image="imageTargetSrc: ${targetSrc}; maxTrack: ${maxTrack}; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001;"
+                    mindar-image="imageTargetSrc: ${targetSrc}; maxTrack: ${maxTrack}; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.00005; filterBeta: 0.0005; warmupTolerance: 2; missTolerance: 18;"
                     color-space="sRGB"
                     renderer="colorManagement: true, physicallyCorrectLights, antialias: true"
                     vr-mode-ui="enabled: false"
@@ -2740,7 +2989,12 @@
                     const label = tgt.targetImageName || `Target ${idx + 1}`;
                     setARStatus(true, appState.targets.length > 1 ? t('statusDetectedFmt', { name: label }) : t('statusDetected'));
 
-                    if (tgt.contentType === 'video' && tgt.assetUrl) {
+                    if (tgt.contentType === '3d') {
+                        const modelEl = document.getElementById(`ar-3d-model-${idx}`);
+                        if (modelEl && modelEl.components['glb-animator'] && tgt.animAutoplay !== false) {
+                            modelEl.components['glb-animator'].setPaused(false);
+                        }
+                    } else if (tgt.contentType === 'video' && tgt.assetUrl) {
                         const v = document.getElementById(`ar-video-player-${idx}`);
                         if (v) v.play().catch(() => {});
                     } else if (tgt.contentType === 'audio' && tgt.assetUrl) {
@@ -2754,7 +3008,12 @@
 
                 targetEl.addEventListener('targetLost', () => {
                     appState.activeFoundTargets.delete(idx);
-                    if (tgt.contentType === 'video') {
+                    if (tgt.contentType === '3d') {
+                        const modelEl = document.getElementById(`ar-3d-model-${idx}`);
+                        if (modelEl && modelEl.components['glb-animator']) {
+                            modelEl.components['glb-animator'].setPaused(true);
+                        }
+                    } else if (tgt.contentType === 'video') {
                         const v = document.getElementById(`ar-video-player-${idx}`);
                         if (v) v.pause();
                     } else if (tgt.contentType === 'audio') {
@@ -2828,6 +3087,18 @@
         }
 
         function toggleARMediaPlay() {
+            const idx = appState.lastFoundTargetIdx || 0;
+            const tgt = appState.targets[idx] || appState.targets[0];
+
+            if (tgt && tgt.contentType === '3d') {
+                const modelEl = document.getElementById(`ar-3d-model-${idx}`);
+                const animComp = modelEl && modelEl.components['glb-animator'];
+                if (animComp && animComp.mixer) {
+                    animComp.setPaused(!animComp.paused);
+                    return;
+                }
+            }
+
             const el = getActiveARMediaEl();
             if (!el || !el.src) {
                 showToast(t('toastNoActiveMedia'), 'info');
@@ -2915,6 +3186,8 @@
                     c: tgt.contentType,
                     u: tgt.isLocalAsset ? '' : (tgt.assetUrl || ''),
                     va: Number((tgt.videoAspect || (16 / 9)).toFixed(3)),
+                    ac: tgt.animClip || '',
+                    aa: tgt.animAutoplay !== false ? 1 : 0,
                     t: tgt.transform
                 }))
             };
@@ -3062,6 +3335,8 @@
                         assetUrl: !tgt.isLocalAsset ? (tgt.assetUrl || '') : (tgt.localAssetDataUrl || ''),
                         assetName: tgt.assetName || '',
                         videoAspect: tgt.videoAspect || (16 / 9),
+                        animClip: tgt.animClip || '',
+                        animAutoplay: tgt.animAutoplay !== false,
                         transform: { ...tgt.transform }
                     })),
                     updatedAt: Date.now()
@@ -3198,6 +3473,8 @@
                     assetUrl: proj.assetUrl || '',
                     assetName: proj.assetName || '',
                     videoAspect: proj.videoAspect || (16 / 9),
+                    animClip: proj.animClip || '',
+                    animAutoplay: proj.animAutoplay !== false,
                     transform: proj.transform || { scale: 1, posY: 0, rotX: 0, rotY: 0, autoRotate: false }
                 }];
 
@@ -3206,6 +3483,10 @@
                 const aUrl = rt.assetUrl || rt.u || '';
                 const isEmbedded = aUrl.startsWith('data:');
                 const tr = rt.transform || rt.t || {};
+                const autoPlayVal = rt.animAutoplay !== undefined
+                    ? !!rt.animAutoplay
+                    : (rt.aa !== undefined ? !!rt.aa : true);
+
                 return {
                     id: 't_' + idx + '_' + Date.now().toString(36),
                     name: rt.name || `Target ${idx + 1}`,
@@ -3223,6 +3504,10 @@
                     localAssetFile: null,
                     localAssetDataUrl: isEmbedded ? aUrl : null,
                     localAssetTooLarge: false,
+
+                    availableAnimations: [],
+                    animClip: rt.animClip || rt.ac || '',
+                    animAutoplay: autoPlayVal,
 
                     transform: {
                         scale: tr.scale ?? 1.0,
@@ -3359,6 +3644,8 @@
                             contentType: data.c || '3d',
                             assetUrl: data.u || '',
                             videoAspect: data.va || (16 / 9),
+                            animClip: data.ac || '',
+                            animAutoplay: data.aa !== undefined ? !!data.aa : true,
                             transform: data.t || { scale: 1, posY: 0, rotX: 0, rotY: 0, autoRotate: false }
                         }]
                     }, true);
