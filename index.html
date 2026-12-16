@@ -1,9 +1,13 @@
+Here is the complete, ready-to-copy-paste HTML file with:
+ * Mobile frame-cut fix (100dvh, embedded on <a-scene>, removed conflicting object-fit: cover !important on MindAR video, and forced resize sync on arReady).
+ * Hiro & Kanji removed (100% focused on borderless multi-target image tracking via MindAR).
+ * English as the default language with an interactive EN / ID language switcher in the top bar that updates the entire UI, modals, canvas labels, and notifications instantly.
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ARForge — Platform AR Multi-Target & WebAR Studio</title>
+    <title>ARForge — Multi-Target WebAR Studio</title>
 
     <!-- Google Font: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,12 +55,13 @@
             border: 1px solid rgba(255, 255, 255, 0.08);
         }
 
-        /* AR Mode Overrides (hilangkan celah putih di iOS Portrait) */
+        /* AR Mode Overrides (prevents frame split/cut & white gaps on mobile browsers) */
         html.ar-active, body.ar-active {
             overflow: hidden !important;
             background: #000000 !important;
             width: 100% !important;
             height: 100% !important;
+            min-height: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
         }
@@ -64,22 +69,24 @@
             display: none !important;
         }
 
-        #arjs-video {
-            z-index: 1 !important;
-            object-fit: cover !important;
-        }
         #ar-scene-container {
             position: fixed;
             inset: 0;
-            width: 100vw;
+            width: 100%;
             height: 100vh;
+            height: 100dvh;
             z-index: 10;
             overflow: hidden;
             background: #000000;
         }
+        #ar-scene-container a-scene {
+            position: absolute !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+        }
         #ar-scene-container video {
             z-index: 1 !important;
-            object-fit: cover !important;
         }
         #ar-scene-container canvas.a-canvas {
             z-index: 2 !important;
@@ -121,17 +128,17 @@
             <div class="w-16 h-16 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto mb-4">
                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             </div>
-            <h2 class="text-xl font-bold text-white mb-2">Pengalaman AR Siap Dijalankan</h2>
-            <p id="shared-summary-text" class="text-sm text-zinc-400 mb-6">
-                Konfigurasi AR berhasil dimuat dari tautan. Izinkan akses kamera lalu arahkan ke gambar target untuk melihat konten.
+            <h2 class="text-xl font-bold text-white mb-2" data-i18n="sharedTitle">AR Experience Ready</h2>
+            <p id="shared-summary-text" class="text-sm text-zinc-400 mb-6" data-i18n="sharedDefaultDesc">
+                AR configuration loaded from link. Allow camera access and point at the target image to view content.
             </p>
             <div class="flex flex-col gap-3">
                 <button type="button" id="shared-start-btn" onclick="startFromSharedLink()" class="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-wait active:scale-[0.98] transition font-semibold text-white shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 cursor-pointer">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <span id="shared-start-btn-text">Buka Kamera AR Sekarang</span>
+                    <span id="shared-start-btn-text" data-i18n="openArNow">Open AR Camera Now</span>
                 </button>
-                <button type="button" onclick="dismissSharedLauncher()" class="w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium transition cursor-pointer">
-                    Edit di Studio Dulu
+                <button type="button" onclick="dismissSharedLauncher()" class="w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium transition cursor-pointer" data-i18n="editInStudioFirst">
+                    Edit in Studio First
                 </button>
             </div>
         </div>
@@ -141,34 +148,43 @@
     <div id="studio-app" class="min-h-screen flex flex-col">
         <!-- Navbar -->
         <header class="sticky top-0 z-40 glass border-b border-zinc-800/80">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
                         <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-none">ARForge</h1>
-                        <p class="text-[11px] text-zinc-400 hidden sm:block">Multi-Marker Image Tracking & WebAR Studio</p>
+                        <p class="text-[11px] text-zinc-400 hidden sm:block truncate" data-i18n="appSubtitle">Multi-Target Borderless WebAR Studio</p>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 sm:gap-2.5">
-                    <button type="button" onclick="openGitHubSettingsModal()" class="py-2 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 cursor-pointer" title="Pengaturan Auto-Upload GitHub">
+                <div class="flex items-center gap-1.5 sm:gap-2.5">
+                    <!-- Language Switcher -->
+                    <div class="flex items-center p-0.5 rounded-xl bg-zinc-900 border border-zinc-700/80 text-[11px] font-bold" title="Switch Language">
+                        <button type="button" id="lang-btn-en" onclick="setLanguage('en')" class="px-2 py-1.5 rounded-lg bg-indigo-600 text-white transition cursor-pointer">EN</button>
+                        <button type="button" id="lang-btn-id" onclick="setLanguage('id')" class="px-2 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 transition cursor-pointer">ID</button>
+                    </div>
+
+                    <button type="button" onclick="openGitHubSettingsModal()" class="py-2 px-2.5 sm:px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 cursor-pointer" data-i18n-title="ghSettingsTitle" title="GitHub Auto-Upload Settings">
                         <span id="gh-nav-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
                         <span class="hidden sm:inline">GitHub</span>
                     </button>
-                    <button type="button" onclick="openProjectsModal()" class="py-2 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 cursor-pointer">
+
+                    <button type="button" onclick="openProjectsModal()" class="py-2 px-2.5 sm:px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 cursor-pointer">
                         <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
-                        <span class="hidden md:inline">Proyek</span>
+                        <span class="hidden md:inline" data-i18n="navProjects">Projects</span>
                         <span id="cloud-count-badge" class="px-1.5 py-0.5 rounded-md bg-zinc-800 text-[10px] text-zinc-300 font-mono">0</span>
                     </button>
-                    <button type="button" onclick="openShareModal()" class="py-2 px-3 sm:px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-2 cursor-pointer">
+
+                    <button type="button" onclick="openShareModal()" class="py-2 px-2.5 sm:px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 sm:gap-2 cursor-pointer">
                         <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-                        <span>Share & QR</span>
+                        <span data-i18n="navShare">Share & QR</span>
                     </button>
-                    <button type="button" onclick="launchARViewer()" class="py-2 px-3.5 sm:px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs sm:text-sm font-semibold transition shadow-lg shadow-indigo-600/25 flex items-center gap-2 cursor-pointer">
+
+                    <button type="button" onclick="launchARViewer()" class="py-2 px-3 sm:px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs sm:text-sm font-semibold transition shadow-lg shadow-indigo-600/25 flex items-center gap-1.5 sm:gap-2 cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                        <span>Mulai AR</span>
+                        <span data-i18n="navStartAr">Start AR</span>
                     </button>
                 </div>
             </div>
@@ -180,14 +196,14 @@
             <!-- LEFT COLUMN: Editor Controls -->
             <section class="lg:col-span-5 flex flex-col gap-4 relative z-20">
 
-                <!-- Multi-Target Switcher Strip (1 Proyek = Banyak Marker) -->
+                <!-- Multi-Target Switcher Strip (1 Project = Multiple Borderless Targets) -->
                 <div id="multi-target-bar" class="glass rounded-2xl p-3 flex flex-col gap-2">
                     <div class="flex items-center justify-between">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                            Target dalam Proyek (<span id="target-count-text" class="text-indigo-400">1</span>)
+                            <span data-i18n="targetsInProject">Targets in Project</span> (<span id="target-count-text" class="text-indigo-400">1</span>)
                         </span>
                         <button type="button" onclick="addNewTargetSlot()" class="py-1 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[11px] font-semibold text-white transition flex items-center gap-1 cursor-pointer">
-                            <span>+ Tambah Marker</span>
+                            <span data-i18n="addTargetBtn">+ Add Target</span>
                         </button>
                     </div>
                     <div id="target-pills-container" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
@@ -195,56 +211,40 @@
 
                 <!-- Step Tabs -->
                 <div class="grid grid-cols-3 p-1 rounded-2xl bg-zinc-900 border border-zinc-800">
-                    <button type="button" id="tab-btn-marker" onclick="switchEditorTab('marker')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow cursor-pointer">
+                    <button type="button" id="tab-btn-marker" onclick="switchEditorTab('marker')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow cursor-pointer" data-i18n="tabTarget">
                         1. Target
                     </button>
-                    <button type="button" id="tab-btn-content" onclick="switchEditorTab('content')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-zinc-400 hover:text-zinc-200 cursor-pointer">
-                        2. Konten AR
+                    <button type="button" id="tab-btn-content" onclick="switchEditorTab('content')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-zinc-400 hover:text-zinc-200 cursor-pointer" data-i18n="tabContent">
+                        2. AR Content
                     </button>
-                    <button type="button" id="tab-btn-transform" onclick="switchEditorTab('transform')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-zinc-400 hover:text-zinc-200 cursor-pointer">
-                        3. Posisi
+                    <button type="button" id="tab-btn-transform" onclick="switchEditorTab('transform')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-zinc-400 hover:text-zinc-200 cursor-pointer" data-i18n="tabPosition">
+                        3. Position
                     </button>
                 </div>
 
-                <!-- ==================== TAB 1: TARGET / MARKER ==================== -->
+                <!-- ==================== TAB 1: TARGET IMAGE ==================== -->
                 <div id="panel-marker" class="glass rounded-3xl p-5 flex flex-col gap-4">
                     <div>
-                        <h2 class="text-sm font-bold text-white">Pilih Gambar Target / Marker</h2>
-                        <p class="text-xs text-zinc-400 mt-1">Gunakan <strong>Gambar Bebas</strong> untuk memindai 1 atau banyak gambar sekaligus <strong>tanpa bingkai</strong> dalam 1 QR Code.</p>
-                    </div>
-
-                    <!-- Marker Mode Buttons -->
-                    <div class="grid grid-cols-3 gap-2.5">
-                        <button type="button" id="marker-btn-image" onclick="selectMarkerType('image')" class="p-3 rounded-2xl border border-indigo-500 bg-indigo-500/15 text-center transition cursor-pointer">
-                            <div class="text-xs font-bold text-white">Gambar Bebas</div>
-                            <div class="text-[10px] text-indigo-300 mt-0.5">Multi-Marker</div>
-                        </button>
-                        <button type="button" id="marker-btn-hiro" onclick="selectMarkerType('hiro')" class="p-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 text-center transition cursor-pointer">
-                            <div class="text-xs font-bold text-zinc-200">Hiro</div>
-                            <div class="text-[10px] text-zinc-400 mt-0.5">Bingkai AR.js</div>
-                        </button>
-                        <button type="button" id="marker-btn-kanji" onclick="selectMarkerType('kanji')" class="p-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 text-center transition cursor-pointer">
-                            <div class="text-xs font-bold text-zinc-200">Kanji</div>
-                            <div class="text-[10px] text-zinc-400 mt-0.5">Bingkai AR.js</div>
-                        </button>
+                        <h2 class="text-sm font-bold text-white" data-i18n="targetPanelTitle">Borderless Image Target</h2>
+                        <p class="text-xs text-zinc-400 mt-1" data-i18n="targetPanelDesc">Upload 1 or multiple images without frames to track simultaneously under a single QR Code.</p>
                     </div>
 
                     <!-- Borderless Image Upload + Public URL Box (MindAR) -->
                     <div id="custom-marker-upload-box" class="flex flex-col gap-3">
                         <label class="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-zinc-700 hover:border-indigo-500 bg-zinc-900/60 cursor-pointer transition text-center">
                             <svg class="w-7 h-7 text-indigo-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                            <span id="upload-target-label" class="text-xs font-semibold text-white">Unggah Gambar untuk Target 1 (PNG / JPG)</span>
-                            <span class="text-[11px] text-zinc-400 mt-0.5">Otomatis digabung ke 1 file .mind untuk semua target</span>
+                            <span id="upload-target-label" class="text-xs font-semibold text-white">Upload Image for Target 1 (PNG / JPG)</span>
+                            <span class="text-[11px] text-zinc-400 mt-0.5" data-i18n="uploadTargetHint">Automatically compiled into 1 .mind file for all targets</span>
                             <input type="file" id="custom-marker-input" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleBorderlessImageUpload(event)">
                         </label>
 
                         <!-- Public Target URL Input (Optional) -->
                         <div>
-                            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Atau Tempel URL Gambar Target / `.mind`</label>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1.5" data-i18n="targetUrlLabel">Or Paste Target Image / .mind URL</label>
                             <div class="flex gap-2">
-                                <input type="text" id="target-url-input" placeholder="https://.../gambar.jpg atau ./targets.mind" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
-                                <button type="button" onclick="applyTargetUrl()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer">
-                                    Terapkan
+                                <input type="text" id="target-url-input" placeholder="https://.../image.jpg or ./targets.mind" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
+                                <button type="button" onclick="applyTargetUrl()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer" data-i18n="applyBtn">
+                                    Apply
                                 </button>
                             </div>
                         </div>
@@ -252,7 +252,7 @@
                         <!-- MindAR Compilation Progress Bar -->
                         <div id="mind-compile-box" class="hidden p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex flex-col gap-2">
                             <div class="flex items-center justify-between text-xs">
-                                <span id="mind-compile-label" class="font-semibold text-indigo-300">Menganalisis fitur gambar...</span>
+                                <span id="mind-compile-label" class="font-semibold text-indigo-300">Analyzing image features...</span>
                                 <span id="mind-compile-pct" class="font-mono text-indigo-200">0%</span>
                             </div>
                             <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
@@ -269,25 +269,27 @@
                                 <span id="active-marker-tag" class="text-[10px] uppercase tracking-wider font-semibold text-indigo-400">Image Target #1</span>
                                 <span id="marker-quality-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full font-semibold"></span>
                             </div>
-                            <h3 id="active-marker-title" class="text-sm font-bold text-white truncate mt-0.5">Belum ada gambar diunggah</h3>
-                            <p id="active-marker-desc" class="text-[11px] text-zinc-400 mt-1 leading-relaxed">Unggah gambar apa saja, lalu tambah marker lain jika ingin 1 QR membaca banyak gambar.</p>
+                            <h3 id="active-marker-title" class="text-sm font-bold text-white truncate mt-0.5">No image uploaded yet</h3>
+                            <p id="active-marker-desc" class="text-[11px] text-zinc-400 mt-1 leading-relaxed">Upload any image, then add more targets if you want 1 QR code to scan multiple images.</p>
                             <div class="flex flex-wrap justify-center sm:justify-start gap-2 mt-3">
-                                <button type="button" onclick="downloadPrintableMarker()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition cursor-pointer">
-                                    Unduh Target
+                                <button type="button" onclick="downloadPrintableMarker()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition cursor-pointer" data-i18n="downloadTargetBtn">
+                                    Download Target
                                 </button>
-                                <button type="button" id="btn-download-mind" onclick="downloadCompiledMind()" class="hidden py-1.5 px-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-semibold text-indigo-300 transition cursor-pointer">
-                                    Unduh .mind
+                                <button type="button" id="btn-download-mind" onclick="downloadCompiledMind()" class="hidden py-1.5 px-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-semibold text-indigo-300 transition cursor-pointer" data-i18n="downloadMindBtn">
+                                    Download .mind
                                 </button>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- ==================== TAB 2: KONTEN AR ==================== -->
+                <!-- ==================== TAB 2: AR CONTENT ==================== -->
                 <div id="panel-content" class="hidden glass rounded-3xl p-5 flex flex-col gap-4">
                     <div>
-                        <h2 class="text-sm font-bold text-white">Konten untuk <span id="content-target-title" class="text-indigo-400">Target 1</span></h2>
-                        <p class="text-xs text-zinc-400 mt-1">Setiap marker dapat memiliki konten 3D, Video, Audio, atau Foto 360° yang berbeda.</p>
+                        <h2 class="text-sm font-bold text-white">
+                            <span data-i18n="contentForPrefix">Content for</span> <span id="content-target-title" class="text-indigo-400">Target 1</span>
+                        </h2>
+                        <p class="text-xs text-zinc-400 mt-1" data-i18n="contentPanelDesc">Each target image can display its own 3D Model, Video, Audio, or 360° Photo.</p>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5">
@@ -296,7 +298,7 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                             </div>
                             <div>
-                                <div class="text-xs font-bold text-white">Model 3D</div>
+                                <div class="text-xs font-bold text-white" data-i18n="ctype3d">3D Model</div>
                                 <div class="text-[10px] text-zinc-400">.glb / .gltf</div>
                             </div>
                         </button>
@@ -305,7 +307,7 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                             </div>
                             <div>
-                                <div class="text-xs font-bold text-zinc-200">Video</div>
+                                <div class="text-xs font-bold text-zinc-200" data-i18n="ctypeVideo">Video</div>
                                 <div class="text-[10px] text-zinc-400">.mp4 / .webm</div>
                             </div>
                         </button>
@@ -314,7 +316,7 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
                             </div>
                             <div>
-                                <div class="text-xs font-bold text-zinc-200">Audio</div>
+                                <div class="text-xs font-bold text-zinc-200" data-i18n="ctypeAudio">Audio</div>
                                 <div class="text-[10px] text-zinc-400">.mp3 / .wav</div>
                             </div>
                         </button>
@@ -323,7 +325,7 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             </div>
                             <div>
-                                <div class="text-xs font-bold text-zinc-200">Foto 360°</div>
+                                <div class="text-xs font-bold text-zinc-200" data-i18n="ctype360">360° Photo</div>
                                 <div class="text-[10px] text-zinc-400">Equirectangular</div>
                             </div>
                         </button>
@@ -331,47 +333,49 @@
 
                     <label class="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-zinc-700 hover:border-indigo-500 bg-zinc-900/60 cursor-pointer transition text-center">
                         <svg class="w-7 h-7 text-indigo-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-                        <span id="upload-asset-label" class="text-xs font-semibold text-white">Unggah File 3D (.glb / .gltf)</span>
-                        <span class="text-[11px] text-zinc-400 mt-0.5">Maks. 25 MB untuk auto-upload ke GitHub Repo</span>
+                        <span id="upload-asset-label" class="text-xs font-semibold text-white">Upload 3D File (.glb / .gltf)</span>
+                        <span class="text-[11px] text-zinc-400 mt-0.5" data-i18n="uploadAssetHint">Max. 25 MB for GitHub Repo auto-upload</span>
                         <input type="file" id="asset-file-input" accept=".glb,.gltf" class="hidden" onchange="handleAssetFileUpload(event)">
                     </label>
 
                     <div>
-                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Atau Tempel URL Aset Publik</label>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5" data-i18n="assetUrlLabel">Or Paste Public Asset URL</label>
                         <div class="flex gap-2">
-                            <input type="text" id="asset-url-input" placeholder="https://.../model.glb atau ./video.mp4" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
-                            <button type="button" onclick="applyAssetUrl()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer">
-                                Terapkan
+                            <input type="text" id="asset-url-input" placeholder="https://.../model.glb or ./video.mp4" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
+                            <button type="button" onclick="applyAssetUrl()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer" data-i18n="applyBtn">
+                                Apply
                             </button>
                         </div>
                     </div>
 
                     <div class="p-3 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-between gap-3">
                         <div class="min-w-0">
-                            <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">Aset Aktif</div>
-                            <div id="active-asset-name" class="text-xs font-bold text-indigo-300 truncate mt-0.5">Demo Kristal 3D Bawaan</div>
+                            <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold" data-i18n="activeAssetLabel">Active Asset</div>
+                            <div id="active-asset-name" class="text-xs font-bold text-indigo-300 truncate mt-0.5">Built-in 3D Crystal Demo</div>
                         </div>
-                        <button type="button" onclick="resetToDemoAsset()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-[11px] font-medium text-zinc-300 transition shrink-0 cursor-pointer">
+                        <button type="button" onclick="resetToDemoAsset()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-[11px] font-medium text-zinc-300 transition shrink-0 cursor-pointer" data-i18n="resetDemoBtn">
                             Reset Demo
                         </button>
                     </div>
                 </div>
 
-                <!-- ==================== TAB 3: POSISI & TRANSFORMASI ==================== -->
+                <!-- ==================== TAB 3: POSITION & TRANSFORM ==================== -->
                 <div id="panel-transform" class="hidden glass rounded-3xl p-5 flex flex-col gap-4">
                     <div class="flex items-center justify-between">
                         <div>
-                            <h2 class="text-sm font-bold text-white">Posisi & Skala <span id="transform-target-title" class="text-indigo-400">Target 1</span></h2>
-                            <p class="text-xs text-zinc-400 mt-0.5">Jarak 0.00 = menempel persis di permukaan gambar (tidak mengambang).</p>
+                            <h2 class="text-sm font-bold text-white">
+                                <span data-i18n="transformForPrefix">Position & Scale</span> <span id="transform-target-title" class="text-indigo-400">Target 1</span>
+                            </h2>
+                            <p class="text-xs text-zinc-400 mt-0.5" data-i18n="transformPanelDesc">Distance 0.00 = flush directly on the target image surface.</p>
                         </div>
-                        <button type="button" onclick="resetTransform()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition cursor-pointer">
+                        <button type="button" onclick="resetTransform()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition cursor-pointer" data-i18n="resetBtn">
                             Reset
                         </button>
                     </div>
 
                     <div>
                         <div class="flex justify-between text-xs mb-1">
-                            <span class="text-zinc-300 font-medium">Skala (Ukuran)</span>
+                            <span class="text-zinc-300 font-medium" data-i18n="scaleLabel">Scale (Size)</span>
                             <span id="val-scale" class="font-mono text-indigo-400">1.00x</span>
                         </div>
                         <input type="range" id="ctrl-scale" min="0.2" max="3.0" step="0.05" value="1.0" oninput="updateTransformFromUI()" class="w-full">
@@ -379,7 +383,7 @@
 
                     <div>
                         <div class="flex justify-between text-xs mb-1">
-                            <span class="text-zinc-300 font-medium">Jarak dari Permukaan Marker (0.00 = Menempel)</span>
+                            <span class="text-zinc-300 font-medium" data-i18n="posYLabel">Surface Offset (0.00 = Flush)</span>
                             <span id="val-pos-y" class="font-mono text-indigo-400">0.00</span>
                         </div>
                         <input type="range" id="ctrl-pos-y" min="-0.2" max="1.5" step="0.02" value="0.0" oninput="updateTransformFromUI()" class="w-full">
@@ -387,7 +391,7 @@
 
                     <div>
                         <div class="flex justify-between text-xs mb-1">
-                            <span class="text-zinc-300 font-medium">Rotasi X (0° = Rata Sejajar Target)</span>
+                            <span class="text-zinc-300 font-medium" data-i18n="rotXLabel">X Rotation (0° = Flat on Target)</span>
                             <span id="val-rot-x" class="font-mono text-indigo-400">0°</span>
                         </div>
                         <input type="range" id="ctrl-rot-x" min="-180" max="180" step="5" value="0" oninput="updateTransformFromUI()" class="w-full">
@@ -395,25 +399,25 @@
 
                     <div>
                         <div class="flex justify-between text-xs mb-1">
-                            <span class="text-zinc-300 font-medium">Rotasi Hadap</span>
+                            <span class="text-zinc-300 font-medium" data-i18n="rotYLabel">Facing Rotation</span>
                             <span id="val-rot-y" class="font-mono text-indigo-400">0°</span>
                         </div>
                         <input type="range" id="ctrl-rot-y" min="-180" max="180" step="5" value="0" oninput="updateTransformFromUI()" class="w-full">
                     </div>
 
                     <label class="flex items-center justify-between p-3 rounded-2xl bg-zinc-900/90 border border-zinc-800 cursor-pointer">
-                        <span class="text-xs font-medium text-zinc-200">Putar Otomatis (Auto-Rotate 3D)</span>
+                        <span class="text-xs font-medium text-zinc-200" data-i18n="autoRotateLabel">Auto-Rotate (3D)</span>
                         <input type="checkbox" id="ctrl-autorotate" onchange="updateTransformFromUI()" class="w-4 h-4 accent-indigo-500 rounded">
                     </label>
                 </div>
 
                 <!-- Quick GitHub Auto-Upload Tip -->
                 <div class="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 text-xs text-zinc-400 leading-relaxed flex items-center justify-between gap-3">
-                    <div>
-                        <strong class="text-zinc-200">Auto-Upload Multi-Target:</strong> Semua marker & konten Anda otomatis di-push ke GitHub dan digabung menjadi <strong>1 QR Code</strong>!
+                    <div data-i18n-html="ghQuickTip">
+                        <strong class="text-zinc-200">Multi-Target Auto-Upload:</strong> All targets & content push automatically to GitHub into <strong>1 QR Code</strong>!
                     </div>
-                    <button type="button" onclick="openGitHubSettingsModal()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-indigo-300 shrink-0 cursor-pointer">
-                        Atur
+                    <button type="button" onclick="openGitHubSettingsModal()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-indigo-300 shrink-0 cursor-pointer" data-i18n="configureBtn">
+                        Configure
                     </button>
                 </div>
             </section>
@@ -425,14 +429,14 @@
                         <div class="flex items-center gap-2">
                             <span class="glass px-3 py-1.5 rounded-full text-[11px] font-semibold text-zinc-200 flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                                Pratinjau A-Frame Live
+                                <span data-i18n="livePreviewBadge">Live A-Frame Preview</span>
                             </span>
                             <span id="stage-type-badge" class="glass px-3 py-1.5 rounded-full text-[11px] font-semibold text-indigo-300">
-                                Model 3D
+                                3D Model
                             </span>
                         </div>
-                        <span class="hidden sm:inline-block glass px-3 py-1.5 rounded-full text-[11px] text-zinc-400">
-                            Geser untuk memutar kamera
+                        <span class="hidden sm:inline-block glass px-3 py-1.5 rounded-full text-[11px] text-zinc-400" data-i18n="dragOrbitHint">
+                            Drag to orbit camera
                         </span>
                     </div>
 
@@ -440,14 +444,14 @@
 
                     <div class="p-4 border-t border-zinc-800/80 bg-zinc-950/70 flex flex-wrap items-center justify-between gap-3 relative z-10">
                         <div class="text-xs text-zinc-400">
-                            Aktif: <strong id="stage-marker-label" class="text-zinc-200">TARGET 1 • GAMBAR BEBAS</strong>
+                            <span data-i18n="activePrefix">Active:</span> <strong id="stage-marker-label" class="text-zinc-200">TARGET 1/1 • BORDERLESS IMAGE</strong>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button type="button" onclick="openShareModal()" class="py-2 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition cursor-pointer">
+                            <button type="button" onclick="openShareModal()" class="py-2 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition cursor-pointer" data-i18n="navShare">
                                 Share & QR
                             </button>
-                            <button type="button" onclick="launchARViewer()" class="py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shadow-lg shadow-indigo-600/20 cursor-pointer">
-                                Buka Kamera AR
+                            <button type="button" onclick="launchARViewer()" class="py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shadow-lg shadow-indigo-600/20 cursor-pointer" data-i18n="openArCameraBtn">
+                                Open AR Camera
                             </button>
                         </div>
                     </div>
@@ -461,8 +465,8 @@
         <div class="glass rounded-3xl max-w-md w-full p-6 shadow-2xl border border-zinc-700/80">
             <div class="flex items-center justify-between mb-4">
                 <div>
-                    <h2 class="text-lg font-bold text-white">Auto-Upload ke GitHub Repo</h2>
-                    <p class="text-[11px] text-zinc-400 mt-0.5">Token hanya disimpan aman di browser perangkat ini.</p>
+                    <h2 class="text-lg font-bold text-white" data-i18n="ghModalTitle">Auto-Upload to GitHub Repo</h2>
+                    <p class="text-[11px] text-zinc-400 mt-0.5" data-i18n="ghModalSubtitle">Token is stored locally in this browser only.</p>
                 </div>
                 <button type="button" onclick="closeGitHubSettingsModal()" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -472,32 +476,32 @@
             <div class="flex flex-col gap-3">
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-xs font-medium text-zinc-400 mb-1">Username / Owner</label>
-                        <input type="text" id="gh-owner-input" placeholder="wolfpuplabs" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white">
+                        <label class="block text-xs font-medium text-zinc-400 mb-1" data-i18n="ghOwnerLabel">Username / Owner</label>
+                        <input type="text" id="gh-owner-input" placeholder="username" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-zinc-400 mb-1">Nama Repo</label>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1" data-i18n="ghRepoLabel">Repository Name</label>
                         <input type="text" id="gh-repo-input" placeholder="AR-Forger" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-zinc-400 mb-1">Branch</label>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1" data-i18n="ghBranchLabel">Branch</label>
                     <input type="text" id="gh-branch-input" placeholder="main" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white">
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-zinc-400 mb-1">GitHub Personal Access Token (PAT)</label>
-                    <input type="password" id="gh-token-input" placeholder="github_pat_... atau ghp_..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white font-mono">
-                    <p class="text-[11px] text-zinc-400 mt-1.5 leading-relaxed">
-                        Buat di <strong>GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong> → pilih repo Anda → beri izin <strong>Contents: Read and write</strong>.
+                    <label class="block text-xs font-medium text-zinc-400 mb-1" data-i18n="ghTokenLabel">GitHub Personal Access Token (PAT)</label>
+                    <input type="password" id="gh-token-input" placeholder="github_pat_... or ghp_..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white font-mono">
+                    <p class="text-[11px] text-zinc-400 mt-1.5 leading-relaxed" data-i18n-html="ghTokenHelp">
+                        Create at <strong>GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong> → select your repo → grant <strong>Contents: Read and write</strong>.
                     </p>
                 </div>
 
                 <div class="flex gap-2 mt-2">
-                    <button type="button" onclick="saveGitHubSettings()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition cursor-pointer">
-                        Simpan Pengaturan
+                    <button type="button" onclick="saveGitHubSettings()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition cursor-pointer" data-i18n="saveSettingsBtn">
+                        Save Settings
                     </button>
-                    <button type="button" onclick="clearGitHubToken()" class="py-2.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-rose-600/80 text-xs font-medium text-zinc-300 hover:text-white transition cursor-pointer">
-                        Hapus Token
+                    <button type="button" onclick="clearGitHubToken()" class="py-2.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-rose-600/80 text-xs font-medium text-zinc-300 hover:text-white transition cursor-pointer" data-i18n="clearTokenBtn">
+                        Clear Token
                     </button>
                 </div>
             </div>
@@ -509,8 +513,8 @@
         <div class="glass rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-zinc-700/80 max-h-[88vh] flex flex-col">
             <div class="flex items-center justify-between mb-4">
                 <div>
-                    <h2 class="text-lg font-bold text-white">Proyek AR Tersimpan</h2>
-                    <p id="cloud-user-status" class="text-[11px] text-zinc-400 mt-0.5">Memeriksa penyimpanan...</p>
+                    <h2 class="text-lg font-bold text-white" data-i18n="projectsModalTitle">Saved AR Projects</h2>
+                    <p id="cloud-user-status" class="text-[11px] text-zinc-400 mt-0.5">Checking storage...</p>
                 </div>
                 <button type="button" onclick="closeProjectsModal()" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -518,7 +522,7 @@
             </div>
 
             <div id="cloud-projects-list" class="flex-1 overflow-y-auto flex flex-col gap-2.5 pr-1 min-h-[160px]">
-                <div class="text-center text-xs text-zinc-500 py-10">Belum ada proyek yang disimpan.</div>
+                <div class="text-center text-xs text-zinc-500 py-10">No saved projects yet.</div>
             </div>
         </div>
     </div>
@@ -527,7 +531,7 @@
     <div id="share-modal" class="hidden fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-zinc-700/80 max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-lg font-bold text-white">Bagikan Proyek AR (1 QR)</h2>
+                <h2 class="text-lg font-bold text-white" data-i18n="shareModalTitle">Share AR Project (1 QR)</h2>
                 <button type="button" onclick="closeShareModal()" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
@@ -536,17 +540,17 @@
             <!-- Auto-Upload to GitHub Box -->
             <div class="mb-4 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col gap-2.5">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-bold text-emerald-300">Auto-Upload Semua Target ke GitHub</span>
-                    <button type="button" onclick="openGitHubSettingsModal()" class="text-[11px] font-semibold text-zinc-300 hover:text-white underline cursor-pointer">
-                        Atur Repo & Token
+                    <span class="text-xs font-bold text-emerald-300" data-i18n="ghAutoUploadBoxTitle">Auto-Upload All Targets to GitHub</span>
+                    <button type="button" onclick="openGitHubSettingsModal()" class="text-[11px] font-semibold text-zinc-300 hover:text-white underline cursor-pointer" data-i18n="ghSetRepoToken">
+                        Set Repo & Token
                     </button>
                 </div>
                 <p id="gh-share-status-text" class="text-[11px] text-zinc-300 leading-relaxed">
-                    Otomatis mengunggah 1 file .mind (untuk semua marker), seluruh konten, dan project.json ke GitHub agar menghasilkan 1 QR Code pendek.
+                    Automatically uploads 1 .mind file (for all targets), all assets, and project.json to GitHub to generate 1 short QR Code.
                 </p>
                 <div id="gh-upload-progress-box" class="hidden flex flex-col gap-1.5">
                     <div class="flex justify-between text-[11px]">
-                        <span id="gh-upload-step-text" class="text-emerald-200 font-medium">Mengunggah...</span>
+                        <span id="gh-upload-step-text" class="text-emerald-200 font-medium">Uploading...</span>
                         <span id="gh-upload-pct" class="font-mono text-emerald-300">0%</span>
                     </div>
                     <div class="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
@@ -555,26 +559,26 @@
                 </div>
                 <button type="button" id="btn-push-github" onclick="autoUploadProjectToGitHub()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-wait text-xs font-semibold text-white transition shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-                    <span>Upload ke GitHub & Buat 1 QR Code</span>
+                    <span data-i18n="uploadGhQrBtn">Upload to GitHub & Generate 1 QR</span>
                 </button>
             </div>
 
             <!-- Cross-Device Readiness Checklist -->
             <div id="share-readiness-box" class="mb-4 p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex flex-col gap-1.5 text-xs">
-                <div class="font-bold text-zinc-200">Status Target dalam Proyek Ini</div>
+                <div class="font-bold text-zinc-200" data-i18n="targetReadinessTitle">Target Readiness in This Project</div>
                 <div id="share-status-list" class="flex flex-col gap-1 text-zinc-400"></div>
             </div>
 
             <!-- Save Project -->
             <div class="mb-4 p-3.5 rounded-2xl bg-zinc-900/70 border border-zinc-800 flex flex-col gap-2">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-indigo-300">Simpan Daftar Proyek</span>
-                    <span id="share-cloud-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">Belum Disimpan</span>
+                    <span class="text-xs font-bold text-indigo-300" data-i18n="saveProjectListTitle">Save Project to List</span>
+                    <span id="share-cloud-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">Not Saved</span>
                 </div>
                 <div class="flex gap-2">
-                    <input type="text" id="project-name-input" placeholder="Nama proyek AR (mis. Pameran Lukisan AR)" class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
-                    <button type="button" id="btn-publish-cloud" onclick="publishCurrentProjectToCloud()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer">
-                        Simpan
+                    <input type="text" id="project-name-input" placeholder="AR project name (e.g. Art Exhibition AR)" class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
+                    <button type="button" id="btn-publish-cloud" onclick="publishCurrentProjectToCloud()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer" data-i18n="saveBtn">
+                        Save
                     </button>
                 </div>
             </div>
@@ -582,24 +586,24 @@
             <!-- QR Code Display -->
             <div class="flex flex-col items-center bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 mb-4">
                 <div id="qrcode-box" class="p-3 bg-white rounded-2xl shadow-lg mb-3"></div>
-                <p class="text-xs text-zinc-400 text-center">1 QR Code ini dapat memindai seluruh marker di proyek Anda</p>
+                <p class="text-xs text-zinc-400 text-center" data-i18n="qrScanHelp">This single QR Code can scan all target images in your project</p>
                 <div class="flex gap-2 mt-3">
-                    <button type="button" onclick="downloadQRCode()" class="py-2 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition cursor-pointer">
-                        Unduh QR Code
+                    <button type="button" onclick="downloadQRCode()" class="py-2 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition cursor-pointer" data-i18n="downloadQrBtn">
+                        Download QR Code
                     </button>
-                    <button type="button" onclick="downloadPrintableMarker()" class="py-2 px-4 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-semibold text-indigo-300 transition cursor-pointer">
-                        Unduh Target Aktif
+                    <button type="button" onclick="downloadPrintableMarker()" class="py-2 px-4 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-semibold text-indigo-300 transition cursor-pointer" data-i18n="downloadActiveTargetBtn">
+                        Download Active Target
                     </button>
                 </div>
             </div>
 
             <!-- Shareable Link Input -->
             <div>
-                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Tautan Langsung (Shareable Link)</label>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5" data-i18n="shareableLinkLabel">Direct Shareable Link</label>
                 <div class="flex gap-2">
                     <input type="text" id="share-link-input" readonly class="flex-1 px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-300 font-mono">
-                    <button type="button" onclick="copyShareLink()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer">
-                        Salin Link
+                    <button type="button" onclick="copyShareLink()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer" data-i18n="copyLinkBtn">
+                        Copy Link
                     </button>
                 </div>
             </div>
@@ -610,8 +614,8 @@
     <div id="ar-viewer-root" class="hidden">
         <div id="ar-loading-overlay" class="hidden fixed inset-0 z-[60] bg-zinc-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
             <div class="w-12 h-12 rounded-full border-4 border-indigo-500/30 border-t-indigo-500 animate-spin mb-4"></div>
-            <h3 id="ar-loading-title" class="text-base font-bold text-white">Menyiapkan Kamera & Engine AR...</h3>
-            <p class="text-xs text-zinc-400 mt-1.5 max-w-xs">Pastikan Anda mengizinkan akses kamera saat diminta browser.</p>
+            <h3 id="ar-loading-title" class="text-base font-bold text-white">Preparing AR Camera & Engine...</h3>
+            <p class="text-xs text-zinc-400 mt-1.5 max-w-xs" data-i18n="arCameraPermHint">Please allow camera access when prompted by your browser.</p>
         </div>
 
         <div id="ar-scene-container"></div>
@@ -621,16 +625,16 @@
             <div class="flex items-start justify-between gap-3">
                 <button type="button" onclick="closeARViewer()" class="glass py-2.5 px-4 rounded-2xl text-white text-xs sm:text-sm font-semibold flex items-center gap-2 hover:bg-zinc-800/90 transition shadow-lg cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-                    <span>Kembali</span>
+                    <span data-i18n="arBackBtn">Back</span>
                 </button>
 
                 <div id="ar-status-pill" class="glass py-2 px-4 rounded-full flex items-center gap-2 shadow-lg">
                     <span id="ar-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-                    <span id="ar-status-text" class="text-xs font-semibold text-zinc-100">Arahkan ke Gambar Target...</span>
+                    <span id="ar-status-text" class="text-xs font-semibold text-zinc-100">Point at Target Image...</span>
                 </div>
 
-                <button type="button" onclick="toggleMiniMarkerGuide()" class="glass py-2.5 px-3.5 rounded-2xl text-zinc-200 text-xs font-semibold hover:bg-zinc-800/90 transition shadow-lg cursor-pointer">
-                    Info Target
+                <button type="button" onclick="toggleMiniMarkerGuide()" class="glass py-2.5 px-3.5 rounded-2xl text-zinc-200 text-xs font-semibold hover:bg-zinc-800/90 transition shadow-lg cursor-pointer" data-i18n="arTargetInfoBtn">
+                    Target Info
                 </button>
             </div>
 
@@ -640,20 +644,20 @@
 
             <div class="flex flex-col items-center gap-3">
                 <div class="pointer-auto glass px-3.5 py-2.5 rounded-2xl flex flex-wrap items-center justify-center gap-2 shadow-xl">
-                    <button type="button" id="ar-play-btn" onclick="toggleARMediaPlay()" class="hidden py-1.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition cursor-pointer">
+                    <button type="button" id="ar-play-btn" onclick="toggleARMediaPlay()" class="hidden py-1.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition cursor-pointer" data-i18n="arPlayPauseBtn">
                         Play / Pause
                     </button>
                     <button type="button" id="ar-mute-btn" onclick="toggleARMediaMute()" class="hidden py-1.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition cursor-pointer">
                         Mute
                     </button>
-                    <button type="button" onclick="alignARFlatToTarget()" class="py-1.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-emerald-300 transition cursor-pointer">
-                        Rata ke Target
+                    <button type="button" onclick="alignARFlatToTarget()" class="py-1.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-emerald-300 transition cursor-pointer" data-i18n="arAlignFlatBtn">
+                        Align Flat
                     </button>
-                    <button type="button" onclick="flipARContent180()" class="py-1.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition cursor-pointer">
-                        Putar 180°
+                    <button type="button" onclick="flipARContent180()" class="py-1.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition cursor-pointer" data-i18n="arRotate180Btn">
+                        Rotate 180°
                     </button>
                     <button type="button" id="ar-360-immersive-btn" onclick="toggle360ImmersiveMode()" class="hidden py-1.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition cursor-pointer">
-                        Mode Full 360°
+                        Full 360° Mode
                     </button>
                 </div>
             </div>
@@ -668,7 +672,416 @@
     <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
     <script>
         /* =====================================================================
-           0. ASYNC SCRIPT LOADER & A-FRAME COMPONENT REGISTRATION
+           0. INTERNATIONALIZATION (DEFAULT: ENGLISH, WITH EN / ID SWITCHER)
+        ===================================================================== */
+        let currentLang = 'en';
+
+        const I18N = {
+            en: {
+                appSubtitle: 'Multi-Target Borderless WebAR Studio',
+                ghSettingsTitle: 'GitHub Auto-Upload Settings',
+                navProjects: 'Projects',
+                navShare: 'Share & QR',
+                navStartAr: 'Start AR',
+                sharedTitle: 'AR Experience Ready',
+                sharedDefaultDesc: 'AR configuration loaded from link. Allow camera access and point at the target image to view content.',
+                sharedSummaryFmt: '"{name}" ({count}) is ready. Tap below and point your camera at the target image.',
+                openArNow: 'Open AR Camera Now',
+                preparingTargetBtn: 'Preparing Target Images...',
+                editInStudioFirst: 'Edit in Studio First',
+                targetsInProject: 'Targets in Project',
+                addTargetBtn: '+ Add Target',
+                removeTargetTitle: 'Remove this Target',
+                tabTarget: '1. Target',
+                tabContent: '2. AR Content',
+                tabPosition: '3. Position',
+                targetPanelTitle: 'Borderless Image Target',
+                targetPanelDesc: 'Upload 1 or multiple images without frames to track simultaneously under a single QR Code.',
+                uploadTargetFmt: 'Upload Image for Target {num} (PNG / JPG)',
+                uploadTargetHint: 'Automatically compiled into 1 .mind file for all targets',
+                targetUrlLabel: 'Or Paste Target Image / .mind URL',
+                targetUrlPlaceholder: 'https://.../image.jpg or ./targets.mind',
+                applyBtn: 'Apply',
+                downloadTargetBtn: 'Download Target',
+                downloadMindBtn: 'Download .mind',
+                imageTargetTagFmt: 'Image Target #{num} (Borderless)',
+                stageMarkerFmt: 'TARGET {num}/{total} • BORDERLESS IMAGE',
+                targetActiveDesc: 'All targets in this project are merged into 1 .mind file so they can be scanned with 1 QR Code.',
+                targetReadyShare: 'Ready to Scan & Share',
+                targetReadyScan: 'Ready to Scan',
+                targetReadyTitleFmt: 'Target {num} Ready',
+                noImageTitle: 'No image uploaded yet',
+                noImageDesc: 'Upload any image, then add more targets if you want 1 QR code to scan multiple images.',
+                canvasUploadFmt: 'Upload Target {num}',
+                canvasBorderless: 'Borderless Image',
+                canvasMindReady: '.MIND Ready to Scan',
+                contentForPrefix: 'Content for',
+                contentPanelDesc: 'Each target image can display its own 3D Model, Video, Audio, or 360° Photo.',
+                ctype3d: '3D Model',
+                ctypeVideo: 'Video',
+                ctypeAudio: 'Audio',
+                ctype360: '360° Photo',
+                upload3dLabel: 'Upload 3D File (.glb / .gltf)',
+                uploadVideoLabel: 'Upload Video File (.mp4 / .webm)',
+                uploadAudioLabel: 'Upload Audio File (.mp3 / .wav / .ogg)',
+                upload360Label: 'Upload 360° Equirectangular Photo (.jpg / .png)',
+                demo3dName: 'Built-in 3D Crystal Demo',
+                demoVideoName: 'Built-in AR Video Demo',
+                demoAudioName: 'Built-in Audio Visualizer Demo',
+                demo360Name: 'Built-in 360° Panorama Demo',
+                uploadAssetHint: 'Max. 25 MB for GitHub Repo auto-upload',
+                assetUrlLabel: 'Or Paste Public Asset URL',
+                activeAssetLabel: 'Active Asset',
+                resetDemoBtn: 'Reset Demo',
+                transformForPrefix: 'Position & Scale',
+                transformPanelDesc: 'Distance 0.00 = flush directly on the target image surface.',
+                resetBtn: 'Reset',
+                scaleLabel: 'Scale (Size)',
+                posYLabel: 'Surface Offset (0.00 = Flush)',
+                rotXLabel: 'X Rotation (0° = Flat on Target)',
+                rotYLabel: 'Facing Rotation',
+                autoRotateLabel: 'Auto-Rotate (3D)',
+                ghQuickTip: '<strong class="text-zinc-200">Multi-Target Auto-Upload:</strong> All targets & content push automatically to GitHub into <strong>1 QR Code</strong>!',
+                configureBtn: 'Configure',
+                livePreviewBadge: 'Live A-Frame Preview',
+                dragOrbitHint: 'Drag to orbit camera',
+                activePrefix: 'Active:',
+                openArCameraBtn: 'Open AR Camera',
+                ghModalTitle: 'Auto-Upload to GitHub Repo',
+                ghModalSubtitle: 'Token is stored locally in this browser only.',
+                ghOwnerLabel: 'Username / Owner',
+                ghRepoLabel: 'Repository Name',
+                ghBranchLabel: 'Branch',
+                ghTokenLabel: 'GitHub Personal Access Token (PAT)',
+                ghTokenHelp: 'Create at <strong>GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong> → select your repo → grant <strong>Contents: Read and write</strong>.',
+                saveSettingsBtn: 'Save Settings',
+                clearTokenBtn: 'Clear Token',
+                projectsModalTitle: 'Saved AR Projects',
+                checkingStorage: 'Checking storage...',
+                localStorageMode: 'Browser Local Storage mode active.',
+                cloudConnectedFmt: 'Connected to Cloud • ID: {uid}',
+                noSavedProjects: 'No saved projects yet.',
+                loadBtn: 'Load',
+                deleteBtn: 'Delete',
+                shareModalTitle: 'Share AR Project (1 QR)',
+                ghAutoUploadBoxTitle: 'Auto-Upload All Targets to GitHub',
+                ghSetRepoToken: 'Set Repo & Token',
+                ghConnectedStatusFmt: 'Connected to <strong class="text-emerald-300">{owner}/{repo}</strong> ({branch}). All targets ({count}) & content will upload into <strong>1 QR Code</strong>.',
+                ghNotConnectedStatus: 'Not connected to GitHub yet. Click "Set Repo & Token" once to auto-push all targets & content to your repo.',
+                uploadGhQrBtn: 'Upload to GitHub & Generate 1 QR',
+                targetReadinessTitle: 'Target Readiness in This Project',
+                readyQrBadge: '✓ QR Ready',
+                needsUploadBadge: '⚠ Needs Upload',
+                saveProjectListTitle: 'Save Project to List',
+                projectNamePlaceholder: 'AR project name (e.g. Art Exhibition AR)',
+                saveBtn: 'Save',
+                savingBtn: 'Saving...',
+                badgeLiveGh: 'Live on GitHub',
+                badgeSaved: 'Saved',
+                badgeNotSaved: 'Not Saved',
+                qrScanHelp: 'This single QR Code can scan all target images in your project',
+                downloadQrBtn: 'Download QR Code',
+                downloadActiveTargetBtn: 'Download Active Target',
+                shareableLinkLabel: 'Direct Shareable Link',
+                copyLinkBtn: 'Copy Link',
+                loadingQrText: 'Loading QR Code...',
+                qrLoadFailText: 'Failed to load QR generator.',
+                qrLongUrlWarn: 'URL too long — click "Upload to GitHub" above to generate a short, scannable QR Code.',
+                arCameraPermHint: 'Please allow camera access when prompted by your browser.',
+                arBackBtn: 'Back',
+                arTargetInfoBtn: 'Target Info',
+                arPlayPauseBtn: 'Play / Pause',
+                arAlignFlatBtn: 'Align Flat',
+                arRotate180Btn: 'Rotate 180°',
+                modeFull360: 'Full 360° Mode',
+                modeBackAr: 'Back to AR Mode',
+                statusDetected: 'Target Detected!',
+                statusDetectedFmt: 'Detected: {name}',
+                statusPointSingle: 'Point at Target Image...',
+                statusPointMultiFmt: 'Point at any of the {count} targets...',
+                demoVideoText: 'AR VIDEO DEMO\nFlush on Target Image',
+                demo360Text: '360° PANORAMA DEMO',
+                defaultProjectName: 'New AR Project',
+                // Toasts & dynamic logs
+                toastTargetAdded: 'Target {num} added! Upload its target image and content.',
+                toastFillGhFields: 'Please fill in Username, Repository Name, and Personal Access Token.',
+                toastGhConnected: 'GitHub Repo {owner}/{repo} connected!',
+                toastGhTokenCleared: 'GitHub token cleared from this browser.',
+                toastEnterGhFirst: 'Please enter your GitHub Token first (one-time setup).',
+                toastFileTooLarge: 'Target {num} content exceeds 25 MB. Please compress the file first.',
+                toastGhUploadSuccess: 'Success! 1 QR Code can now scan {count} target(s).',
+                toastGhUploadFail: 'GitHub upload failed: {msg}',
+                toastInvalidTargetUrl: 'Please enter a valid target image or .mind URL.',
+                toastTargetFileReady: 'Target file "{name}" ready to scan!',
+                toastTargetUrlError: 'Failed to load target image URL (check CORS & URL).',
+                toastCompilingWait: 'Please wait, target images are still compiling...',
+                toastCompileSuccess: '{count} target image(s) ready to scan simultaneously!',
+                toastCompileFail: 'Failed to process target image. Try another image or check connection.',
+                toastUploadTargetFirst: 'Please upload a target image first.',
+                toastTargetDownloaded: 'Target image downloaded!',
+                toastNoMindFile: 'No compiled .mind file available yet.',
+                toastMindDownloaded: 'targets.mind downloaded!',
+                toastAssetLoaded: 'Asset "{name}" loaded for Target {num}!',
+                toastInvalidAssetUrl: 'Enter a valid HTTPS asset URL or relative path (e.g. ./video.mp4).',
+                toastAssetUrlApplied: 'Asset URL applied!',
+                toastResetDemo: 'Reverted to built-in demo asset.',
+                toastResetTransform: 'Position & scale reset flush to target.',
+                toastNeedOneTarget: 'No target image found. Upload at least 1 image in 1. Target!',
+                toastStartingMultiAr: 'Starting Multi-Target AR ({count} target(s))...',
+                toastArEngineFail: 'Failed to load AR engine. Check your internet connection.',
+                toastAlignedFlat: 'All content aligned flat to target surface.',
+                toastNoActiveMedia: 'No active media to play.',
+                toastLinkCopied: 'AR link copied to clipboard!',
+                toastCopyFail: 'Failed to copy link automatically.',
+                toastQrUnavailable: 'QR Code is not available yet.',
+                toastQrDownloaded: 'QR Code downloaded!',
+                toastSavedCloud: 'Project saved to Cloud!',
+                toastSavedLocal: 'Project saved in browser!',
+                toastSaveFail: 'Failed to save project (file size may be too large).',
+                toastProjectLoaded: 'Project "{name}" loaded!',
+                toastProjectDeleted: 'Project deleted.',
+                toastGhManifestError: 'Failed to load AR project from GitHub.',
+                toastProjectNotFound: 'AR project on this link was not found.',
+                toastInvalidHash: 'Invalid AR link.'
+            },
+            id: {
+                appSubtitle: 'Studio WebAR Multi-Target Tanpa Bingkai',
+                ghSettingsTitle: 'Pengaturan Auto-Upload GitHub',
+                navProjects: 'Proyek',
+                navShare: 'Share & QR',
+                navStartAr: 'Mulai AR',
+                sharedTitle: 'Pengalaman AR Siap Dijalankan',
+                sharedDefaultDesc: 'Konfigurasi AR berhasil dimuat dari tautan. Izinkan akses kamera lalu arahkan ke gambar target untuk melihat konten.',
+                sharedSummaryFmt: '"{name}" ({count}) siap dijalankan. Ketuk tombol di bawah lalu arahkan kamera ke gambar target.',
+                openArNow: 'Buka Kamera AR Sekarang',
+                preparingTargetBtn: 'Menyiapkan Gambar Target...',
+                editInStudioFirst: 'Edit di Studio Dulu',
+                targetsInProject: 'Target dalam Proyek',
+                addTargetBtn: '+ Tambah Marker',
+                removeTargetTitle: 'Hapus Target ini',
+                tabTarget: '1. Target',
+                tabContent: '2. Konten AR',
+                tabPosition: '3. Posisi',
+                targetPanelTitle: 'Gambar Target Tanpa Bingkai',
+                targetPanelDesc: 'Unggah 1 atau banyak gambar sekaligus tanpa bingkai untuk dipindai dalam 1 QR Code.',
+                uploadTargetFmt: 'Unggah Gambar untuk Target {num} (PNG / JPG)',
+                uploadTargetHint: 'Otomatis digabung ke 1 file .mind untuk semua target',
+                targetUrlLabel: 'Atau Tempel URL Gambar Target / .mind',
+                targetUrlPlaceholder: 'https://.../gambar.jpg atau ./targets.mind',
+                applyBtn: 'Terapkan',
+                downloadTargetBtn: 'Unduh Target',
+                downloadMindBtn: 'Unduh .mind',
+                imageTargetTagFmt: 'Image Target #{num} (Tanpa Bingkai)',
+                stageMarkerFmt: 'TARGET {num}/{total} • GAMBAR BEBAS',
+                targetActiveDesc: 'Semua target dalam proyek ini digabung ke 1 file .mind agar bisa di-scan lewat 1 QR Code.',
+                targetReadyShare: 'Siap Scan & Share',
+                targetReadyScan: 'Siap Scan',
+                targetReadyTitleFmt: 'Target {num} Siap',
+                noImageTitle: 'Belum ada gambar diunggah',
+                noImageDesc: 'Unggah gambar apa saja, lalu tambah target lain jika ingin 1 QR membaca banyak gambar.',
+                canvasUploadFmt: 'Unggah Target {num}',
+                canvasBorderless: 'Tanpa Bingkai',
+                canvasMindReady: '.MIND Siap Scan',
+                contentForPrefix: 'Konten untuk',
+                contentPanelDesc: 'Setiap target dapat memiliki konten Model 3D, Video, Audio, atau Foto 360° yang berbeda.',
+                ctype3d: 'Model 3D',
+                ctypeVideo: 'Video',
+                ctypeAudio: 'Audio',
+                ctype360: 'Foto 360°',
+                upload3dLabel: 'Unggah File 3D (.glb / .gltf)',
+                uploadVideoLabel: 'Unggah File Video (.mp4 / .webm)',
+                uploadAudioLabel: 'Unggah File Audio (.mp3 / .wav / .ogg)',
+                upload360Label: 'Unggah Foto 360° Equirectangular (.jpg / .png)',
+                demo3dName: 'Demo Kristal 3D Bawaan',
+                demoVideoName: 'Demo Layar Video Bawaan',
+                demoAudioName: 'Demo Visualizer Audio Bawaan',
+                demo360Name: 'Demo Panorama 360° Bawaan',
+                uploadAssetHint: 'Maks. 25 MB untuk auto-upload ke GitHub Repo',
+                assetUrlLabel: 'Atau Tempel URL Aset Publik',
+                activeAssetLabel: 'Aset Aktif',
+                resetDemoBtn: 'Reset Demo',
+                transformForPrefix: 'Posisi & Skala',
+                transformPanelDesc: 'Jarak 0.00 = menempel persis di permukaan gambar target.',
+                resetBtn: 'Reset',
+                scaleLabel: 'Skala (Ukuran)',
+                posYLabel: 'Jarak dari Permukaan Target (0.00 = Menempel)',
+                rotXLabel: 'Rotasi X (0° = Rata Sejajar Target)',
+                rotYLabel: 'Rotasi Hadap',
+                autoRotateLabel: 'Putar Otomatis (Auto-Rotate 3D)',
+                ghQuickTip: '<strong class="text-zinc-200">Auto-Upload Multi-Target:</strong> Semua target & konten otomatis di-push ke GitHub menjadi <strong>1 QR Code</strong>!',
+                configureBtn: 'Atur',
+                livePreviewBadge: 'Pratinjau A-Frame Live',
+                dragOrbitHint: 'Geser untuk memutar kamera',
+                activePrefix: 'Aktif:',
+                openArCameraBtn: 'Buka Kamera AR',
+                ghModalTitle: 'Auto-Upload ke GitHub Repo',
+                ghModalSubtitle: 'Token hanya disimpan aman di browser perangkat ini.',
+                ghOwnerLabel: 'Username / Owner',
+                ghRepoLabel: 'Nama Repo',
+                ghBranchLabel: 'Branch',
+                ghTokenLabel: 'GitHub Personal Access Token (PAT)',
+                ghTokenHelp: 'Buat di <strong>GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong> → pilih repo Anda → beri izin <strong>Contents: Read and write</strong>.',
+                saveSettingsBtn: 'Simpan Pengaturan',
+                clearTokenBtn: 'Hapus Token',
+                projectsModalTitle: 'Proyek AR Tersimpan',
+                checkingStorage: 'Memeriksa penyimpanan...',
+                localStorageMode: 'Mode Penyimpanan Lokal Browser aktif.',
+                cloudConnectedFmt: 'Terhubung ke Cloud • ID: {uid}',
+                noSavedProjects: 'Belum ada proyek yang disimpan.',
+                loadBtn: 'Muat',
+                deleteBtn: 'Hapus',
+                shareModalTitle: 'Bagikan Proyek AR (1 QR)',
+                ghAutoUploadBoxTitle: 'Auto-Upload Semua Target ke GitHub',
+                ghSetRepoToken: 'Atur Repo & Token',
+                ghConnectedStatusFmt: 'Terhubung ke <strong class="text-emerald-300">{owner}/{repo}</strong> ({branch}). Semua target ({count}) & konten akan di-upload menjadi <strong>1 QR Code</strong>.',
+                ghNotConnectedStatus: 'Belum terhubung ke GitHub. Klik "Atur Repo & Token" sekali saja agar semua target & konten otomatis di-push ke repo.',
+                uploadGhQrBtn: 'Upload ke GitHub & Buat 1 QR Code',
+                targetReadinessTitle: 'Status Target dalam Proyek Ini',
+                readyQrBadge: '✓ Siap QR',
+                needsUploadBadge: '⚠ Perlu Upload',
+                saveProjectListTitle: 'Simpan Daftar Proyek',
+                projectNamePlaceholder: 'Nama proyek AR (mis. Pameran Lukisan AR)',
+                saveBtn: 'Simpan',
+                savingBtn: 'Menyimpan...',
+                badgeLiveGh: 'Live di GitHub',
+                badgeSaved: 'Tersimpan',
+                badgeNotSaved: 'Belum Disimpan',
+                qrScanHelp: '1 QR Code ini dapat memindai seluruh target di proyek Anda',
+                downloadQrBtn: 'Unduh QR Code',
+                downloadActiveTargetBtn: 'Unduh Target Aktif',
+                shareableLinkLabel: 'Tautan Langsung (Shareable Link)',
+                copyLinkBtn: 'Salin Link',
+                loadingQrText: 'Memuat QR Code...',
+                qrLoadFailText: 'Gagal memuat generator QR.',
+                qrLongUrlWarn: 'URL panjang — klik "Upload ke GitHub" di atas agar QR Code menjadi pendek & mudah di-scan.',
+                arCameraPermHint: 'Pastikan Anda mengizinkan akses kamera saat diminta browser.',
+                arBackBtn: 'Kembali',
+                arTargetInfoBtn: 'Info Target',
+                arPlayPauseBtn: 'Play / Pause',
+                arAlignFlatBtn: 'Rata ke Target',
+                arRotate180Btn: 'Putar 180°',
+                modeFull360: 'Mode Full 360°',
+                modeBackAr: 'Kembali ke Mode AR',
+                statusDetected: 'Target Terdeteksi!',
+                statusDetectedFmt: 'Terdeteksi: {name}',
+                statusPointSingle: 'Arahkan ke Gambar Target...',
+                statusPointMultiFmt: 'Arahkan ke salah satu dari {count} target...',
+                demoVideoText: 'DEMO VIDEO AR\nMenempel Rata di Target',
+                demo360Text: 'DEMO PANORAMA 360°',
+                defaultProjectName: 'Proyek AR Baru',
+                // Toasts & dynamic logs
+                toastTargetAdded: 'Target {num} ditambahkan! Unggah gambar target & kontennya.',
+                toastFillGhFields: 'Isi Username, Nama Repo, dan Personal Access Token.',
+                toastGhConnected: 'GitHub Repo {owner}/{repo} terhubung!',
+                toastGhTokenCleared: 'Token GitHub dihapus dari browser ini.',
+                toastEnterGhFirst: 'Masukkan Token GitHub terlebih dahulu (cukup 1x).',
+                toastFileTooLarge: 'Konten Target {num} melebihi 25 MB. Kompres file terlebih dahulu.',
+                toastGhUploadSuccess: 'Berhasil! 1 QR Code kini bisa memindai {count} target.',
+                toastGhUploadFail: 'Gagal upload ke GitHub: {msg}',
+                toastInvalidTargetUrl: 'Masukkan URL gambar target atau file .mind yang valid.',
+                toastTargetFileReady: 'File target "{name}" siap di-scan!',
+                toastTargetUrlError: 'Gagal memuat URL gambar target (pastikan URL valid & mendukung CORS).',
+                toastCompilingWait: 'Tunggu sebentar, gambar target sedang dikompilasi...',
+                toastCompileSuccess: '{count} gambar target siap di-scan sekaligus!',
+                toastCompileFail: 'Gagal memproses gambar target. Coba gambar lain atau periksa koneksi.',
+                toastUploadTargetFirst: 'Unggah gambar target terlebih dahulu.',
+                toastTargetDownloaded: 'Gambar target diunduh!',
+                toastNoMindFile: 'Belum ada file .mind yang dikompilasi.',
+                toastMindDownloaded: 'File targets.mind diunduh!',
+                toastAssetLoaded: 'Aset "{name}" dimuat untuk Target {num}!',
+                toastInvalidAssetUrl: 'Masukkan URL aset HTTPS atau path relatif (mis. ./video.mp4).',
+                toastAssetUrlApplied: 'URL aset diterapkan!',
+                toastResetDemo: 'Kembali ke aset demo bawaan.',
+                toastResetTransform: 'Posisi & skala diratakan menempel ke target.',
+                toastNeedOneTarget: 'Belum ada gambar target. Unggah minimal 1 gambar di tab 1. Target!',
+                toastStartingMultiAr: 'Menyalakan Multi-Target AR ({count} target)...',
+                toastArEngineFail: 'Gagal memuat engine AR. Periksa koneksi internet Anda.',
+                toastAlignedFlat: 'Semua konten ditempelkan rata ke permukaan target.',
+                toastNoActiveMedia: 'Tidak ada media aktif untuk diputar.',
+                toastLinkCopied: 'Tautan AR berhasil disalin!',
+                toastCopyFail: 'Gagal menyalin tautan otomatis.',
+                toastQrUnavailable: 'QR Code belum tersedia.',
+                toastQrDownloaded: 'QR Code diunduh!',
+                toastSavedCloud: 'Proyek berhasil disimpan ke Cloud!',
+                toastSavedLocal: 'Proyek disimpan di browser!',
+                toastSaveFail: 'Gagal menyimpan proyek (ukuran file mungkin terlalu besar).',
+                toastProjectLoaded: 'Proyek "{name}" dimuat!',
+                toastProjectDeleted: 'Proyek dihapus.',
+                toastGhManifestError: 'Gagal memuat proyek AR dari GitHub.',
+                toastProjectNotFound: 'Proyek AR pada tautan tidak ditemukan.',
+                toastInvalidHash: 'Tautan AR tidak valid.'
+            }
+        };
+
+        function t(key, vars = {}) {
+            const dict = I18N[currentLang] || I18N.en;
+            let str = dict[key] !== undefined ? dict[key] : (I18N.en[key] || key);
+            Object.keys(vars).forEach(k => {
+                str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), vars[k]);
+            });
+            return str;
+        }
+
+        function setLanguage(lang) {
+            currentLang = (lang === 'id') ? 'id' : 'en';
+            document.documentElement.lang = currentLang;
+
+            const btnEn = document.getElementById('lang-btn-en');
+            const btnId = document.getElementById('lang-btn-id');
+            if (btnEn && btnId) {
+                btnEn.className = currentLang === 'en'
+                    ? 'px-2 py-1.5 rounded-lg bg-indigo-600 text-white transition cursor-pointer'
+                    : 'px-2 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 transition cursor-pointer';
+                btnId.className = currentLang === 'id'
+                    ? 'px-2 py-1.5 rounded-lg bg-indigo-600 text-white transition cursor-pointer'
+                    : 'px-2 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 transition cursor-pointer';
+            }
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (key) el.textContent = t(key);
+            });
+            document.querySelectorAll('[data-i18n-html]').forEach(el => {
+                const key = el.getAttribute('data-i18n-html');
+                if (key) el.innerHTML = t(key);
+            });
+            document.querySelectorAll('[data-i18n-title]').forEach(el => {
+                const key = el.getAttribute('data-i18n-title');
+                if (key) el.title = t(key);
+            });
+
+            const targetUrlIn = document.getElementById('target-url-input');
+            if (targetUrlIn) targetUrlIn.placeholder = t('targetUrlPlaceholder');
+
+            const projNameIn = document.getElementById('project-name-input');
+            if (projNameIn) projNameIn.placeholder = t('projectNamePlaceholder');
+
+            // Update default project name if untouched
+            if (appState.projectName === I18N.en.defaultProjectName || appState.projectName === I18N.id.defaultProjectName) {
+                appState.projectName = t('defaultProjectName');
+            }
+
+            // Refresh dynamic UI elements
+            appState.targets.forEach(tgt => {
+                if (!tgt.assetUrl && !tgt.isLocalAsset) {
+                    tgt.assetName = getContentDemoName(tgt.contentType);
+                }
+            });
+
+            updateGitHubNavIndicator();
+            syncUIWithActiveTarget();
+            renderCloudProjectsList();
+            if (!document.getElementById('share-modal').classList.contains('hidden')) {
+                renderShareLinkAndQR();
+            }
+            if (appState.arActive) {
+                setARStatus(appState.activeFoundTargets.size > 0);
+                updateARMediaButtons();
+            }
+        }
+
+        /* =====================================================================
+           1. ASYNC SCRIPT LOADER & A-FRAME COMPONENT REGISTRATION
         ===================================================================== */
         const loadedScripts = {};
         function loadScriptOnce(url) {
@@ -680,7 +1093,7 @@
                 s.onload = () => resolve(true);
                 s.onerror = () => {
                     delete loadedScripts[url];
-                    reject(new Error('Gagal memuat: ' + url));
+                    reject(new Error('Failed to load: ' + url));
                 };
                 document.body.appendChild(s);
             });
@@ -688,7 +1101,6 @@
         }
 
         let mindARReady = false;
-        let arjsReady = false;
 
         function resolvePublicUrl(rawInput) {
             const val = (rawInput || '').trim();
@@ -716,7 +1128,7 @@
                         const normScale = this.data.size / maxDim;
                         obj.scale.setScalar(normScale);
 
-                        // Tempelkan dasar model (min.y) tepat di y = 0 agar tidak mengambang
+                        // Place model base (min.y) flush at y = 0 so it never floats
                         const centeredBox = new T.Box3().setFromObject(obj);
                         const center = centeredBox.getCenter(new T.Vector3());
                         obj.position.x -= center.x;
@@ -735,7 +1147,7 @@
                 registerCustomAFrameComponents();
             } catch (err) {
                 console.warn('A-Frame load warning:', err);
-                showToast('Gagal memuat A-Frame. Periksa koneksi internet Anda.', 'error');
+                showToast(t('toastArEngineFail'), 'error');
             }
             loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js').catch(() => {});
         }
@@ -755,7 +1167,7 @@
             if (window.MINDAR && window.MINDAR.IMAGE && window.MINDAR.IMAGE.Compiler) {
                 return window.MINDAR.IMAGE.Compiler;
             }
-            throw new Error('Compiler MindAR tidak tersedia.');
+            throw new Error('MindAR Compiler unavailable.');
         }
 
         async function ensureMindARLibs() {
@@ -769,34 +1181,33 @@
             return true;
         }
 
-        async function ensureARJSLibs() {
-            if (!window.AFRAME) {
-                await loadScriptOnce('https://aframe.io/releases/1.4.2/aframe.min.js');
-                registerCustomAFrameComponents();
-            }
-            if (arjsReady) return true;
-            try {
-                await loadScriptOnce('https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js');
-            } catch {
-                await loadScriptOnce('https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js');
-            }
-            arjsReady = true;
-            return true;
-        }
-
         /* =====================================================================
-           1. GLOBAL STATE (MULTI-TARGET ARCHITECTURE)
+           2. GLOBAL STATE (BORDERLESS MULTI-TARGET ARCHITECTURE)
         ===================================================================== */
-        const PRESET_MARKER_URLS = {
-            hiro: 'https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/data/images/hiro.png',
-            kanji: 'https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/data/images/kanji.png'
-        };
-        const presetImageCache = {};
-
         const GITHUB_SETTINGS_KEY = 'arforge_github_config_v1';
         const MAX_GITHUB_FILE_BYTES = 25 * 1024 * 1024;
         const MAX_CLOUD_EMBED_BYTES = 650 * 1024;
         const LOCAL_STORAGE_KEY = 'arforge_saved_projects_v3';
+
+        function getContentDemoName(type) {
+            const map = {
+                '3d': t('demo3dName'),
+                'video': t('demoVideoName'),
+                'audio': t('demoAudioName'),
+                '360': t('demo360Name')
+            };
+            return map[type] || t('demo3dName');
+        }
+
+        function getContentLabel(type) {
+            const map = {
+                '3d': t('ctype3d'),
+                'video': t('ctypeVideo'),
+                'audio': t('ctypeAudio'),
+                '360': t('ctype360')
+            };
+            return map[type] || t('ctype3d');
+        }
 
         function createDefaultTargetItem(index = 1) {
             return {
@@ -810,14 +1221,13 @@
 
                 contentType: '3d', // '3d' | 'video' | 'audio' | '360'
                 assetUrl: '',
-                assetName: 'Demo Kristal 3D Bawaan',
+                assetName: getContentDemoName('3d'),
                 videoAspect: 16 / 9,
                 isLocalAsset: false,
                 localAssetFile: null,
                 localAssetDataUrl: null,
                 localAssetTooLarge: false,
 
-                // Default posY = 0.00 agar langsung menempel rata ke marker
                 transform: {
                     scale: 1.0,
                     posY: 0.0,
@@ -829,15 +1239,13 @@
         }
 
         const appState = {
-            projectName: 'Proyek AR Baru',
+            projectName: t('defaultProjectName'),
             activeProjectId: null,
-            publishedGitHubConfigPath: '', // e.g. wolfpuplabs/AR-Forger@sha/uploads/ar_xxx/project.json
+            publishedGitHubConfigPath: '',
 
-            markerType: 'image', // 'image' (Multi-Target MindAR) | 'hiro' | 'kanji'
             targets: [createDefaultTargetItem(1)],
             activeTargetIndex: 0,
 
-            // Shared single .mind file covering ALL targets in appState.targets
             targetMindUrl: '',
             compiledMindBlobUrl: null,
             compiledMindBuffer: null,
@@ -865,47 +1273,37 @@
 
         const contentMeta = {
             '3d': {
-                label: 'Model 3D',
-                uploadLabel: 'Unggah File 3D (.glb / .gltf)',
+                uploadKey: 'upload3dLabel',
                 accept: '.glb,.gltf',
-                placeholder: 'https://.../model.glb atau ./model.glb',
-                demoName: 'Demo Kristal 3D Bawaan'
+                placeholder: 'https://.../model.glb or ./model.glb'
             },
             'video': {
-                label: 'Video',
-                uploadLabel: 'Unggah File Video (.mp4 / .webm)',
+                uploadKey: 'uploadVideoLabel',
                 accept: 'video/mp4,video/webm,video/ogg',
-                placeholder: 'https://.../video.mp4 atau ./video.mp4',
-                demoName: 'Demo Layar Video Bawaan'
+                placeholder: 'https://.../video.mp4 or ./video.mp4'
             },
             'audio': {
-                label: 'Audio',
-                uploadLabel: 'Unggah File Audio (.mp3 / .wav / .ogg)',
+                uploadKey: 'uploadAudioLabel',
                 accept: 'audio/mpeg,audio/wav,audio/ogg',
-                placeholder: 'https://.../audio.mp3 atau ./audio.mp3',
-                demoName: 'Demo Visualizer Audio Bawaan'
+                placeholder: 'https://.../audio.mp3 or ./audio.mp3'
             },
             '360': {
-                label: 'Foto 360°',
-                uploadLabel: 'Unggah Foto 360° Equirectangular (.jpg / .png)',
+                uploadKey: 'upload360Label',
                 accept: 'image/jpeg,image/png,image/webp',
-                placeholder: 'https://.../panorama360.jpg',
-                demoName: 'Demo Panorama 360° Bawaan'
+                placeholder: 'https://.../panorama360.jpg'
             }
         };
 
         let cloudProjectsCache = [];
 
         /* =====================================================================
-           2. MULTI-TARGET SWITCHER UI
+           3. MULTI-TARGET SWITCHER UI
         ===================================================================== */
         function renderTargetPills() {
-            const bar = document.getElementById('multi-target-bar');
             const container = document.getElementById('target-pills-container');
             const countEl = document.getElementById('target-count-text');
             if (!container) return;
 
-            if (bar) bar.classList.toggle('hidden', appState.markerType !== 'image');
             if (countEl) countEl.textContent = appState.targets.length;
 
             container.innerHTML = '';
@@ -935,7 +1333,7 @@
                     delBtn.type = 'button';
                     delBtn.className = 'ml-0.5 w-4 h-4 rounded-full hover:bg-rose-500/30 text-zinc-400 hover:text-rose-300 flex items-center justify-center text-[11px] leading-none cursor-pointer';
                     delBtn.innerHTML = '&times;';
-                    delBtn.title = 'Hapus Target ini';
+                    delBtn.title = t('removeTargetTitle');
                     delBtn.onclick = (e) => {
                         e.stopPropagation();
                         removeTargetSlot(idx);
@@ -954,7 +1352,7 @@
             appState.publishedGitHubConfigPath = '';
             appState.mindNeedsRecompile = true;
             syncUIWithActiveTarget();
-            showToast(`Target ${newIdx} ditambahkan! Unggah gambar target & kontennya.`, 'info');
+            showToast(t('toastTargetAdded', { num: newIdx }), 'info');
         }
 
         function removeTargetSlot(idx) {
@@ -986,7 +1384,7 @@
             renderTargetPills();
 
             const uploadTargetLabel = document.getElementById('upload-target-label');
-            if (uploadTargetLabel) uploadTargetLabel.textContent = `Unggah Gambar untuk Target ${num} (PNG / JPG)`;
+            if (uploadTargetLabel) uploadTargetLabel.textContent = t('uploadTargetFmt', { num });
 
             const contentTitle = document.getElementById('content-target-title');
             if (contentTitle) contentTitle.textContent = `Target ${num}`;
@@ -1000,7 +1398,7 @@
             const assetUrlInput = document.getElementById('asset-url-input');
             if (assetUrlInput) assetUrlInput.value = tgt.isLocalAsset ? '' : (tgt.assetUrl || '');
 
-            document.getElementById('active-asset-name').textContent = tgt.assetName || contentMeta[tgt.contentType].demoName;
+            document.getElementById('active-asset-name').textContent = tgt.assetName || getContentDemoName(tgt.contentType);
 
             // Sync Transform sliders
             document.getElementById('ctrl-scale').value = tgt.transform.scale;
@@ -1015,11 +1413,11 @@
             document.getElementById('val-rot-y').textContent = `${tgt.transform.rotY}°`;
 
             selectContentType(tgt.contentType, true);
-            selectMarkerType(appState.markerType, true);
+            updateTargetPanelUI(true);
         }
 
         /* =====================================================================
-           3. GITHUB AUTO-UPLOAD ENGINE (MULTI-TARGET + 1 SHORT QR CODE)
+           4. GITHUB AUTO-UPLOAD ENGINE (MULTI-TARGET + 1 SHORT QR CODE)
         ===================================================================== */
         function detectGitHubDefaults() {
             let owner = '';
@@ -1064,12 +1462,17 @@
             if (isGitHubConfigured()) {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
                 if (statusText) {
-                    statusText.innerHTML = `Terhubung ke <strong class="text-emerald-300">${cfg.owner}/${cfg.repo}</strong> (${cfg.branch}). Semua marker (${appState.targets.length}) & konten akan di-upload menjadi <strong>1 QR Code</strong>.`;
+                    statusText.innerHTML = t('ghConnectedStatusFmt', {
+                        owner: cfg.owner,
+                        repo: cfg.repo,
+                        branch: cfg.branch,
+                        count: appState.targets.length
+                    });
                 }
             } else {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
                 if (statusText) {
-                    statusText.textContent = 'Belum terhubung ke GitHub. Klik "Atur Repo & Token" sekali saja agar semua target & konten otomatis di-push ke repo.';
+                    statusText.textContent = t('ghNotConnectedStatus');
                 }
             }
         }
@@ -1095,13 +1498,13 @@
                 token: document.getElementById('gh-token-input').value.trim()
             };
             if (!cfg.owner || !cfg.repo || !cfg.token) {
-                showToast('Isi Username, Nama Repo, dan Personal Access Token.', 'error');
+                showToast(t('toastFillGhFields'), 'error');
                 return;
             }
             localStorage.setItem(GITHUB_SETTINGS_KEY, JSON.stringify(cfg));
             updateGitHubNavIndicator();
             closeGitHubSettingsModal();
-            showToast(`GitHub Repo ${cfg.owner}/${cfg.repo} terhubung!`, 'success');
+            showToast(t('toastGhConnected', { owner: cfg.owner, repo: cfg.repo }), 'success');
         }
 
         function clearGitHubToken() {
@@ -1110,7 +1513,7 @@
             localStorage.setItem(GITHUB_SETTINGS_KEY, JSON.stringify(cfg));
             document.getElementById('gh-token-input').value = '';
             updateGitHubNavIndicator();
-            showToast('Token GitHub dihapus dari browser ini.', 'info');
+            showToast(t('toastGhTokenCleared'), 'info');
         }
 
         function sanitizeFileName(name) {
@@ -1125,7 +1528,7 @@
                     const commaIdx = res.indexOf(',');
                     resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
                 };
-                reader.onerror = () => reject(new Error('Gagal membaca file lokal.'));
+                reader.onerror = () => reject(new Error('Failed to read local file.'));
                 reader.readAsDataURL(file);
             });
         }
@@ -1168,7 +1571,7 @@
         async function autoUploadProjectToGitHub() {
             if (!isGitHubConfigured()) {
                 openGitHubSettingsModal();
-                showToast('Masukkan Token GitHub terlebih dahulu (cukup 1x).', 'info');
+                showToast(t('toastEnterGhFirst'), 'info');
                 return;
             }
 
@@ -1185,52 +1588,57 @@
                 if (bar) bar.style.width = `${pct}%`;
             };
 
-            // Validasi ukuran file lokal
             for (let i = 0; i < appState.targets.length; i++) {
                 const tgt = appState.targets[i];
                 if (tgt.isLocalAsset && tgt.localAssetFile && tgt.localAssetFile.size > MAX_GITHUB_FILE_BYTES) {
-                    showToast(`Konten Target ${i + 1} melebihi 25 MB. Kompres file terlebih dahulu.`, 'error');
+                    showToast(t('toastFileTooLarge', { num: i + 1 }), 'error');
                     return;
                 }
             }
 
             btn.disabled = true;
             if (progBox) progBox.classList.remove('hidden');
-            setProgress('Menyiapkan kompilasi multi-target...', 8);
+            setProgress(currentLang === 'id' ? 'Menyiapkan kompilasi multi-target...' : 'Preparing multi-target compilation...', 8);
 
             const folderId = `ar_${Date.now().toString(36)}`;
 
             try {
-                // 1. Pastikan semua gambar target terkompilasi dalam 1 targets.mind
-                if (appState.markerType === 'image') {
-                    const targetsWithImages = appState.targets.filter(t => t.targetImageDataUrl);
-                    if (targetsWithImages.length > 0 && (!appState.compiledMindBuffer || appState.mindNeedsRecompile)) {
-                        await compileAllTargetsToMind();
-                    }
-                    if (appState.compiledMindBuffer) {
-                        setProgress(`Mengunggah 1 file targets.mind (${appState.targets.length} marker)...`, 25);
-                        const mindB64 = arrayBufferToBase64(appState.compiledMindBuffer);
-                        const { cdnUrl } = await uploadFileToGitHub({
-                            owner: cfg.owner,
-                            repo: cfg.repo,
-                            branch: cfg.branch,
-                            token: cfg.token,
-                            path: `uploads/${folderId}/targets.mind`,
-                            base64Content: mindB64,
-                            message: `ARForge: upload multi-target mind (${folderId})`
-                        });
-                        appState.targetMindUrl = cdnUrl;
-                        appState.targets.forEach(t => { t.isLocalTarget = false; });
-                    }
+                const targetsWithImages = appState.targets.filter(t => t.targetImageDataUrl);
+                if (targetsWithImages.length > 0 && (!appState.compiledMindBuffer || appState.mindNeedsRecompile)) {
+                    await compileAllTargetsToMind();
+                }
+                if (appState.compiledMindBuffer) {
+                    setProgress(
+                        currentLang === 'id'
+                            ? `Mengunggah 1 file targets.mind (${appState.targets.length} target)...`
+                            : `Uploading 1 targets.mind file (${appState.targets.length} target(s))...`,
+                        25
+                    );
+                    const mindB64 = arrayBufferToBase64(appState.compiledMindBuffer);
+                    const { cdnUrl } = await uploadFileToGitHub({
+                        owner: cfg.owner,
+                        repo: cfg.repo,
+                        branch: cfg.branch,
+                        token: cfg.token,
+                        path: `uploads/${folderId}/targets.mind`,
+                        base64Content: mindB64,
+                        message: `ARForge: upload multi-target mind (${folderId})`
+                    });
+                    appState.targetMindUrl = cdnUrl;
+                    appState.targets.forEach(t => { t.isLocalTarget = false; });
                 }
 
-                // 2. Upload file konten lokal untuk setiap target
                 const totalTargets = appState.targets.length;
                 for (let i = 0; i < totalTargets; i++) {
                     const tgt = appState.targets[i];
                     if (tgt.isLocalAsset && tgt.localAssetFile) {
                         const pct = Math.round(35 + ((i + 1) / (totalTargets + 1)) * 45);
-                        setProgress(`Mengunggah konten Target ${i + 1}: ${tgt.localAssetFile.name}...`, pct);
+                        setProgress(
+                            currentLang === 'id'
+                                ? `Mengunggah konten Target ${i + 1}: ${tgt.localAssetFile.name}...`
+                                : `Uploading Target ${i + 1} content: ${tgt.localAssetFile.name}...`,
+                            pct
+                        );
                         const assetB64 = await fileToBase64(tgt.localAssetFile);
                         const safeName = sanitizeFileName(tgt.localAssetFile.name);
                         const { cdnUrl } = await uploadFileToGitHub({
@@ -1251,8 +1659,7 @@
                     }
                 }
 
-                // 3. Upload manifest project.json agar QR Code tetap pendek meski ada banyak marker
-                setProgress('Menyimpan konfigurasi proyek (project.json)...', 88);
+                setProgress(currentLang === 'id' ? 'Menyimpan konfigurasi proyek (project.json)...' : 'Saving project config (project.json)...', 88);
                 const nameInput = document.getElementById('project-name-input');
                 if (nameInput && nameInput.value.trim()) {
                     appState.projectName = nameInput.value.trim();
@@ -1260,7 +1667,7 @@
                 const manifest = {
                     v: 2,
                     name: appState.projectName,
-                    markerType: appState.markerType,
+                    markerType: 'image',
                     targetMindUrl: appState.targetMindUrl || '',
                     targets: appState.targets.map((t, idx) => ({
                         name: t.targetImageName || `Target ${idx + 1}`,
@@ -1285,24 +1692,24 @@
 
                 appState.publishedGitHubConfigPath = ghShortPath;
                 syncUIWithActiveTarget();
-                setProgress('Selesai! 1 QR Code siap untuk semua marker.', 100);
+                setProgress(currentLang === 'id' ? 'Selesai! 1 QR Code siap untuk semua target.' : 'Done! 1 QR Code ready for all targets.', 100);
                 renderShareLinkAndQR();
-                showToast(`Berhasil! 1 QR Code kini bisa memindai ${appState.targets.length} marker.`, 'success');
+                showToast(t('toastGhUploadSuccess', { count: appState.targets.length }), 'success');
 
                 setTimeout(() => {
                     if (progBox) progBox.classList.add('hidden');
                 }, 1800);
             } catch (err) {
                 console.error('GitHub auto-upload error:', err);
-                setProgress('Upload gagal.', 0);
-                showToast(`Gagal upload ke GitHub: ${err.message}`, 'error');
+                setProgress(currentLang === 'id' ? 'Upload gagal.' : 'Upload failed.', 0);
+                showToast(t('toastGhUploadFail', { msg: err.message }), 'error');
             } finally {
                 btn.disabled = false;
             }
         }
 
         /* =====================================================================
-           4. TOAST & EDITOR TABS
+           5. TOAST & EDITOR TABS
         ===================================================================== */
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
@@ -1325,10 +1732,10 @@
         }
 
         function switchEditorTab(tabName) {
-            ['marker', 'content', 'transform'].forEach(t => {
-                const panel = document.getElementById(`panel-${t}`);
-                const btn = document.getElementById(`tab-btn-${t}`);
-                const active = t === tabName;
+            ['marker', 'content', 'transform'].forEach(tName => {
+                const panel = document.getElementById(`panel-${tName}`);
+                const btn = document.getElementById(`tab-btn-${tName}`);
+                const active = tName === tabName;
                 if (panel) panel.classList.toggle('hidden', !active);
                 if (btn) {
                     btn.className = active
@@ -1339,42 +1746,11 @@
         }
 
         /* =====================================================================
-           5. BORDERLESS MULTI-TARGET COMPILER (MINDAR) + PRESETS
+           6. BORDERLESS MULTI-TARGET COMPILER (MINDAR)
         ===================================================================== */
-        function preloadPresetMarkerImages() {
-            ['hiro', 'kanji'].forEach(key => {
-                const img = new Image();
-                img.crossOrigin = 'anonymous';
-                img.onload = () => {
-                    presetImageCache[key] = img;
-                    if (appState.markerType === key) {
-                        renderMarkerPreviewCanvas();
-                        updateStageMarkerPlane();
-                    }
-                };
-                img.src = PRESET_MARKER_URLS[key];
-            });
-        }
-
-        function selectMarkerType(type, silentSync = false) {
-            appState.markerType = type;
+        function updateTargetPanelUI(silentSync = false) {
             const tgt = getActiveTarget();
             const num = appState.activeTargetIndex + 1;
-
-            ['image', 'hiro', 'kanji'].forEach(t => {
-                const btn = document.getElementById(`marker-btn-${t}`);
-                if (!btn) return;
-                const active = t === type;
-                btn.className = active
-                    ? 'p-3 rounded-2xl border border-indigo-500 bg-indigo-500/15 text-center transition cursor-pointer'
-                    : 'p-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 text-center transition cursor-pointer';
-            });
-
-            const uploadBox = document.getElementById('custom-marker-upload-box');
-            if (uploadBox) uploadBox.classList.toggle('hidden', type !== 'image');
-
-            const bar = document.getElementById('multi-target-bar');
-            if (bar) bar.classList.toggle('hidden', type !== 'image');
 
             const tagEl = document.getElementById('active-marker-tag');
             const titleEl = document.getElementById('active-marker-title');
@@ -1383,36 +1759,23 @@
             const mindBtn = document.getElementById('btn-download-mind');
             const qualityBadge = document.getElementById('marker-quality-badge');
 
-            if (type === 'image') {
-                tagEl.textContent = `Image Target #${num} (Tanpa Bingkai)`;
-                stageLabel.textContent = `TARGET ${num}/${appState.targets.length} • GAMBAR BEBAS`;
-                descEl.textContent = 'Semua target dalam proyek ini digabung ke 1 file .mind agar bisa di-scan lewat 1 QR Code.';
+            tagEl.textContent = t('imageTargetTagFmt', { num });
+            stageLabel.textContent = t('stageMarkerFmt', { num, total: appState.targets.length });
+            descEl.textContent = t('targetActiveDesc');
 
-                if (tgt.targetImageDataUrl || tgt.targetImageUrl || appState.targetMindUrl) {
-                    titleEl.textContent = tgt.targetImageName || `Target ${num} Siap`;
-                    mindBtn.classList.toggle('hidden', !appState.compiledMindBlobUrl);
-                    if (qualityBadge) {
-                        qualityBadge.textContent = (appState.targetMindUrl && !appState.mindNeedsRecompile) ? 'Siap Scan & Share' : 'Siap Scan';
-                        qualityBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                        qualityBadge.classList.remove('hidden');
-                    }
-                } else {
-                    titleEl.textContent = 'Belum ada gambar diunggah';
-                    mindBtn.classList.add('hidden');
-                    if (qualityBadge) qualityBadge.classList.add('hidden');
+            if (tgt.targetImageDataUrl || tgt.targetImageUrl || appState.targetMindUrl) {
+                titleEl.textContent = tgt.targetImageName || t('targetReadyTitleFmt', { num });
+                mindBtn.classList.toggle('hidden', !appState.compiledMindBlobUrl);
+                if (qualityBadge) {
+                    qualityBadge.textContent = (appState.targetMindUrl && !appState.mindNeedsRecompile)
+                        ? t('targetReadyShare')
+                        : t('targetReadyScan');
+                    qualityBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    qualityBadge.classList.remove('hidden');
                 }
-            } else if (type === 'hiro') {
-                tagEl.textContent = 'Marker Bingkai AR.js';
-                titleEl.textContent = 'Preset Hiro';
-                descEl.textContent = 'Marker klasik berbingkai hitam standar AR.js.';
-                stageLabel.textContent = 'HIRO (AR.JS)';
-                mindBtn.classList.add('hidden');
-                if (qualityBadge) qualityBadge.classList.add('hidden');
             } else {
-                tagEl.textContent = 'Marker Bingkai AR.js';
-                titleEl.textContent = 'Preset Kanji';
-                descEl.textContent = 'Marker alternatif berbingkai hitam standar AR.js.';
-                stageLabel.textContent = 'KANJI (AR.JS)';
+                titleEl.textContent = t('noImageTitle');
+                descEl.textContent = t('noImageDesc');
                 mindBtn.classList.add('hidden');
                 if (qualityBadge) qualityBadge.classList.add('hidden');
             }
@@ -1501,13 +1864,13 @@
             const input = document.getElementById('target-url-input');
             const resolved = resolvePublicUrl(explicitUrl !== null ? explicitUrl : (input ? input.value : ''));
             if (!resolved) {
-                if (!silent) showToast('Masukkan URL gambar target atau file .mind yang valid.', 'error');
+                if (!silent) showToast(t('toastInvalidTargetUrl'), 'error');
                 return false;
             }
             if (input && explicitUrl !== null) input.value = resolved;
 
             const tgt = getActiveTarget();
-            const cleanName = resolved.split('/').pop().split('?')[0] || 'Target Publik';
+            const cleanName = resolved.split('/').pop().split('?')[0] || 'Public Target';
             const isMindFile = /\.mind(\?|#|$)/i.test(resolved);
 
             if (isMindFile) {
@@ -1520,8 +1883,8 @@
                 appState.mindNeedsRecompile = false;
                 tgt.targetImageName = tgt.targetImageName || cleanName;
                 tgt.isLocalTarget = false;
-                selectMarkerType('image');
-                if (!silent) showToast(`File target "${cleanName}" siap di-scan!`, 'success');
+                updateTargetPanelUI();
+                if (!silent) showToast(t('toastTargetFileReady', { name: cleanName }), 'success');
                 return true;
             }
 
@@ -1530,7 +1893,7 @@
                     const im = new Image();
                     im.crossOrigin = 'anonymous';
                     im.onload = () => resolve(im);
-                    im.onerror = () => reject(new Error('Gagal memuat gambar (pastikan URL valid & mendukung CORS).'));
+                    im.onerror = () => reject(new Error(t('toastTargetUrlError')));
                     im.src = resolved;
                 });
 
@@ -1551,7 +1914,7 @@
                 return true;
             } catch (err) {
                 console.error('Target URL load error:', err);
-                if (!silent) showToast(err.message || 'Gagal memuat URL gambar target.', 'error');
+                if (!silent) showToast(err.message || t('toastTargetUrlError'), 'error');
                 return false;
             }
         }
@@ -1571,24 +1934,32 @@
 
             appState.isCompilingMind = true;
             if (compileBox) compileBox.classList.remove('hidden');
-            if (labelEl) labelEl.textContent = `Memuat compiler MindAR (${validTargets.length} target)...`;
+            if (labelEl) {
+                labelEl.textContent = currentLang === 'id'
+                    ? `Memuat compiler MindAR (${validTargets.length} target)...`
+                    : `Loading MindAR compiler (${validTargets.length} target(s))...`;
+            }
             if (pctEl) pctEl.textContent = '5%';
             if (barEl) barEl.style.width = '5%';
 
             try {
                 const CompilerClass = await getMindARCompilerClass();
                 const imgElements = [];
-                for (const t of validTargets) {
+                for (const tgtItem of validTargets) {
                     const im = await new Promise((resolve, reject) => {
                         const img = new Image();
                         img.onload = () => resolve(img);
                         img.onerror = reject;
-                        img.src = t.targetImageDataUrl;
+                        img.src = tgtItem.targetImageDataUrl;
                     });
                     imgElements.push(im);
                 }
 
-                if (labelEl) labelEl.textContent = `Mengompilasi ${validTargets.length} gambar ke 1 file .mind...`;
+                if (labelEl) {
+                    labelEl.textContent = currentLang === 'id'
+                        ? `Mengompilasi ${validTargets.length} gambar ke 1 file .mind...`
+                        : `Compiling ${validTargets.length} image(s) into 1 .mind file...`;
+                }
                 const compiler = new CompilerClass();
                 await compiler.compileImageTargets(imgElements, (progress) => {
                     const p = Math.min(99, Math.max(5, Math.round(progress)));
@@ -1610,17 +1981,23 @@
 
                 if (pctEl) pctEl.textContent = '100%';
                 if (barEl) barEl.style.width = '100%';
-                if (labelEl) labelEl.textContent = `${validTargets.length} target berhasil digabung!`;
+                if (labelEl) {
+                    labelEl.textContent = currentLang === 'id'
+                        ? `${validTargets.length} target berhasil digabung!`
+                        : `${validTargets.length} target(s) compiled successfully!`;
+                }
 
-                selectMarkerType('image');
-                showToast(`${validTargets.length} gambar target siap di-scan sekaligus!`, 'success');
+                updateTargetPanelUI();
+                showToast(t('toastCompileSuccess', { count: validTargets.length }), 'success');
                 setTimeout(() => {
                     if (compileBox) compileBox.classList.add('hidden');
                 }, 1500);
             } catch (err) {
                 console.error('MindAR compile error:', err);
-                if (labelEl) labelEl.textContent = 'Gagal mengompilasi gambar target.';
-                showToast('Gagal memproses gambar target. Coba gambar lain atau periksa koneksi.', 'error');
+                if (labelEl) {
+                    labelEl.textContent = currentLang === 'id' ? 'Gagal mengompilasi gambar target.' : 'Failed to compile target image.';
+                }
+                showToast(t('toastCompileFail'), 'error');
             } finally {
                 appState.isCompilingMind = false;
             }
@@ -1632,71 +2009,43 @@
             const h = canvas.height;
             const tgt = getActiveTarget();
 
-            if (appState.markerType === 'image') {
-                ctx.fillStyle = '#09090b';
-                ctx.fillRect(0, 0, w, h);
-
-                if (tgt.targetImageDataUrl) {
-                    const img = new Image();
-                    img.onload = () => {
-                        const scale = Math.min(w / img.width, h / img.height);
-                        const dw = img.width * scale;
-                        const dh = img.height * scale;
-                        const dx = (w - dw) / 2;
-                        const dy = (h - dh) / 2;
-                        ctx.drawImage(img, dx, dy, dw, dh);
-                    };
-                    img.src = tgt.targetImageDataUrl;
-                } else if (appState.targetMindUrl) {
-                    ctx.fillStyle = '#1e1b4b';
-                    ctx.fillRect(16, 16, w - 32, h - 32);
-                    ctx.fillStyle = '#a5b4fc';
-                    ctx.font = '700 15px Inter, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(`TARGET #${appState.activeTargetIndex + 1}`, w / 2, h / 2 - 8);
-                    ctx.fillStyle = '#818cf8';
-                    ctx.font = '400 11px Inter, sans-serif';
-                    ctx.fillText('.MIND Siap Scan', w / 2, h / 2 + 14);
-                } else {
-                    ctx.fillStyle = '#27272a';
-                    ctx.fillRect(16, 16, w - 32, h - 32);
-                    ctx.fillStyle = '#a1a1aa';
-                    ctx.font = '600 13px Inter, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(`Unggah Target ${appState.activeTargetIndex + 1}`, w / 2, h / 2 - 8);
-                    ctx.fillStyle = '#71717a';
-                    ctx.font = '400 11px Inter, sans-serif';
-                    ctx.fillText('Tanpa Bingkai', w / 2, h / 2 + 12);
-                }
-                return;
-            }
-
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = '#09090b';
             ctx.fillRect(0, 0, w, h);
 
-            if (presetImageCache[appState.markerType]) {
-                const margin = Math.round(w * 0.08);
-                ctx.drawImage(presetImageCache[appState.markerType], margin, margin, w - margin * 2, h - margin * 2);
-                return;
+            if (tgt.targetImageDataUrl) {
+                const img = new Image();
+                img.onload = () => {
+                    const scale = Math.min(w / img.width, h / img.height);
+                    const dw = img.width * scale;
+                    const dh = img.height * scale;
+                    const dx = (w - dw) / 2;
+                    const dy = (h - dh) / 2;
+                    ctx.drawImage(img, dx, dy, dw, dh);
+                };
+                img.src = tgt.targetImageDataUrl;
+            } else if (appState.targetMindUrl) {
+                ctx.fillStyle = '#1e1b4b';
+                ctx.fillRect(16, 16, w - 32, h - 32);
+                ctx.fillStyle = '#a5b4fc';
+                ctx.font = '700 15px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`TARGET #${appState.activeTargetIndex + 1}`, w / 2, h / 2 - 8);
+                ctx.fillStyle = '#818cf8';
+                ctx.font = '400 11px Inter, sans-serif';
+                ctx.fillText(t('canvasMindReady'), w / 2, h / 2 + 14);
+            } else {
+                ctx.fillStyle = '#27272a';
+                ctx.fillRect(16, 16, w - 32, h - 32);
+                ctx.fillStyle = '#a1a1aa';
+                ctx.font = '600 13px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(t('canvasUploadFmt', { num: appState.activeTargetIndex + 1 }), w / 2, h / 2 - 8);
+                ctx.fillStyle = '#71717a';
+                ctx.font = '400 11px Inter, sans-serif';
+                ctx.fillText(t('canvasBorderless'), w / 2, h / 2 + 12);
             }
-
-            const outerMargin = Math.round(w * 0.08);
-            const blackSize = w - outerMargin * 2;
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(outerMargin, outerMargin, blackSize, blackSize);
-
-            const innerSize = Math.round(blackSize * 0.5);
-            const innerOffset = outerMargin + Math.round((blackSize - innerSize) / 2);
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(innerOffset, innerOffset, innerSize, innerSize);
-
-            ctx.fillStyle = '#000000';
-            ctx.font = `800 ${Math.round(innerSize * 0.32)}px Inter, sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(appState.markerType === 'kanji' ? '漢字' : 'HIRO', w / 2, h / 2);
         }
 
         function renderMarkerPreviewCanvas() {
@@ -1707,63 +2056,50 @@
 
         function downloadPrintableMarker() {
             const tgt = getActiveTarget();
-            if (appState.markerType === 'image') {
-                if (!tgt.targetImageDataUrl) {
-                    showToast('Unggah gambar target terlebih dahulu.', 'error');
-                    return;
-                }
-                const a = document.createElement('a');
-                a.href = tgt.targetImageDataUrl;
-                a.download = `arforge-target-${appState.activeTargetIndex + 1}-${tgt.targetImageName || 'image.jpg'}`;
-                a.click();
-                showToast('Gambar target diunduh!', 'success');
+            if (!tgt.targetImageDataUrl) {
+                showToast(t('toastUploadTargetFirst'), 'error');
                 return;
             }
-
-            const exportCanvas = document.createElement('canvas');
-            exportCanvas.width = 640;
-            exportCanvas.height = 640;
-            drawMarkerCardOnCanvas(exportCanvas);
             const a = document.createElement('a');
-            a.href = exportCanvas.toDataURL('image/png');
-            a.download = `arforge-marker-${appState.markerType}.png`;
+            a.href = tgt.targetImageDataUrl;
+            a.download = `arforge-target-${appState.activeTargetIndex + 1}-${tgt.targetImageName || 'image.jpg'}`;
             a.click();
-            showToast('Kartu Marker berhasil diunduh!', 'success');
+            showToast(t('toastTargetDownloaded'), 'success');
         }
 
         function downloadCompiledMind() {
             if (!appState.compiledMindBlobUrl) {
-                showToast('Belum ada file .mind yang dikompilasi.', 'error');
+                showToast(t('toastNoMindFile'), 'error');
                 return;
             }
             const a = document.createElement('a');
             a.href = appState.compiledMindBlobUrl;
             a.download = 'targets.mind';
             a.click();
-            showToast('File targets.mind diunduh!', 'success');
+            showToast(t('toastMindDownloaded'), 'success');
         }
 
         /* =====================================================================
-           6. CONTENT & ASSET MANAGEMENT (PER TARGET)
+           7. CONTENT & ASSET MANAGEMENT (PER TARGET)
         ===================================================================== */
         function selectContentType(type, preserveAsset = false) {
             const tgt = getActiveTarget();
             tgt.contentType = type;
             const meta = contentMeta[type] || contentMeta['3d'];
 
-            ['3d', 'video', 'audio', '360'].forEach(t => {
-                const btn = document.getElementById(`ctype-btn-${t}`);
+            ['3d', 'video', 'audio', '360'].forEach(tName => {
+                const btn = document.getElementById(`ctype-btn-${tName}`);
                 if (!btn) return;
-                const active = t === type;
+                const active = tName === type;
                 btn.className = active
                     ? 'p-3 rounded-2xl border border-indigo-500 bg-indigo-500/15 text-left transition flex items-center gap-2.5 cursor-pointer'
                     : 'p-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 text-left transition flex items-center gap-2.5 cursor-pointer';
             });
 
-            document.getElementById('upload-asset-label').textContent = meta.uploadLabel;
+            document.getElementById('upload-asset-label').textContent = t(meta.uploadKey);
             document.getElementById('asset-file-input').accept = meta.accept;
             document.getElementById('asset-url-input').placeholder = meta.placeholder;
-            document.getElementById('stage-type-badge').textContent = meta.label;
+            document.getElementById('stage-type-badge').textContent = getContentLabel(type);
 
             if (!preserveAsset) {
                 document.getElementById('ctrl-pos-y').value = 0;
@@ -1820,21 +2156,21 @@
             }
 
             rebuildPreviewContent();
-            showToast(`Aset "${file.name}" dimuat untuk Target ${appState.activeTargetIndex + 1}!`, 'success');
+            showToast(t('toastAssetLoaded', { name: file.name, num: appState.activeTargetIndex + 1 }), 'success');
         }
 
         function applyAssetUrl() {
             const input = document.getElementById('asset-url-input');
             const resolved = resolvePublicUrl(input ? input.value : '');
             if (!resolved) {
-                showToast('Masukkan URL aset HTTPS atau path relatif (mis. ./video.mp4).', 'error');
+                showToast(t('toastInvalidAssetUrl'), 'error');
                 return;
             }
             if (input) input.value = resolved;
 
             const tgt = getActiveTarget();
             tgt.assetUrl = resolved;
-            tgt.assetName = resolved.split('/').pop().split('?')[0] || 'Aset URL Publik';
+            tgt.assetName = resolved.split('/').pop().split('?')[0] || 'Public Asset URL';
             tgt.isLocalAsset = false;
             tgt.localAssetFile = null;
             tgt.localAssetDataUrl = null;
@@ -1846,14 +2182,14 @@
                 probeVideoAspectFromUrl(resolved, tgt);
             }
             rebuildPreviewContent();
-            showToast('URL aset diterapkan!', 'success');
+            showToast(t('toastAssetUrlApplied'), 'success');
         }
 
         function resetToDemoAsset(silent = false) {
             const tgt = getActiveTarget();
-            const meta = contentMeta[tgt.contentType] || contentMeta['3d'];
+            const demoName = getContentDemoName(tgt.contentType);
             tgt.assetUrl = '';
-            tgt.assetName = meta.demoName;
+            tgt.assetName = demoName;
             tgt.isLocalAsset = false;
             tgt.localAssetFile = null;
             tgt.localAssetDataUrl = null;
@@ -1862,14 +2198,14 @@
 
             document.getElementById('asset-url-input').value = '';
             document.getElementById('asset-file-input').value = '';
-            document.getElementById('active-asset-name').textContent = meta.demoName;
+            document.getElementById('active-asset-name').textContent = demoName;
 
             rebuildPreviewContent();
-            if (!silent) showToast('Kembali ke aset demo bawaan.', 'info');
+            if (!silent) showToast(t('toastResetDemo'), 'info');
         }
 
         /* =====================================================================
-           7. TRANSFORM CONTROLS (PER TARGET, FLUSH BY DEFAULT)
+           8. TRANSFORM CONTROLS (PER TARGET, FLUSH BY DEFAULT)
         ===================================================================== */
         function updateTransformFromUI() {
             const tgt = getActiveTarget();
@@ -1897,11 +2233,11 @@
             document.getElementById('ctrl-rot-y').value = 0;
             document.getElementById('ctrl-autorotate').checked = false;
             updateTransformFromUI();
-            showToast('Posisi & skala diratakan menempel ke target.', 'info');
+            showToast(t('toastResetTransform'), 'info');
         }
 
         /* =====================================================================
-           8. LIVE STUDIO PREVIEW (100% A-FRAME)
+           9. LIVE STUDIO PREVIEW (100% A-FRAME)
         ===================================================================== */
         let isDraggingPreview = false;
         let prevPointer = { x: 0, y: 0 };
@@ -1911,7 +2247,7 @@
         let studioPointerBound = false;
 
         function getStudioTargetDimensions(tgt) {
-            if (appState.markerType === 'image' && tgt && tgt.targetImageDataUrl) {
+            if (tgt && tgt.targetImageDataUrl) {
                 const asp = tgt.targetImageAspect || 1;
                 return {
                     w: asp >= 1 ? 1.55 : 1.55 * asp,
@@ -1945,7 +2281,7 @@
             ctx.fillStyle = 'rgba(255,255,255,0.85)';
             ctx.font = '700 36px Inter, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('DEMO PANORAMA 360°', 512, 260);
+            ctx.fillText(t('demo360Text'), 512, 260);
             return c;
         }
 
@@ -2042,7 +2378,7 @@
             const dims = getStudioTargetDimensions(tgt);
             let srcDataUrl = null;
 
-            if (appState.markerType === 'image' && tgt.targetImageDataUrl) {
+            if (tgt.targetImageDataUrl) {
                 srcDataUrl = tgt.targetImageDataUrl;
             } else {
                 const canvas = document.getElementById('marker-preview-canvas');
@@ -2094,7 +2430,6 @@
                 if (url) {
                     return `<a-entity gltf-model="url(${url})" fit-model="size: 0.85" ${rotOffset}></a-entity>`;
                 }
-                // Dasar demo kristal tepat di y = 0 (menempel di permukaan target)
                 return `
                     <a-entity ${rotOffset}>
                         <a-octahedron color="#6366f1" radius="0.34" position="0 0.34 0" material="metalness: 0.55; roughness: 0.2"></a-octahedron>
@@ -2111,15 +2446,9 @@
                 let vWidth = 1.0;
                 let vHeight = 1.0 / asp;
 
-                if (isMindAR) {
-                    vWidth = 1.0;
-                    vHeight = 1.0 / asp;
-                } else if (isStudio) {
+                if (isStudio) {
                     const dims = getStudioTargetDimensions(tgt);
                     vWidth = dims.w;
-                    vHeight = vWidth / asp;
-                } else {
-                    vWidth = 1.4;
                     vHeight = vWidth / asp;
                 }
 
@@ -2136,14 +2465,13 @@
                 }
                 return `
                     <a-plane width="${vWidth.toFixed(3)}" height="${vHeight.toFixed(3)}" rotation="${videoRot}" color="#4f46e5" material="shader: flat; side: double">
-                        <a-text value="DEMO VIDEO AR\nMenempel Rata di Target" align="center" color="#ffffff" width="2.0" position="0 0 0.01"></a-text>
+                        <a-text value="${t('demoVideoText')}" align="center" color="#ffffff" width="2.0" position="0 0 0.01"></a-text>
                     </a-plane>
                 `;
             }
 
             if (type === 'audio') {
                 const audioRot = isMindAR ? 'rotation="90 0 0"' : '';
-                // Dasar silinder tepat di y = 0 (tidak mengambang)
                 return `
                     <a-entity ${audioRot}>
                         <a-cylinder color="#10b981" radius="0.42" height="0.06" position="0 0.03 0" material="metalness: 0.4; roughness: 0.3"></a-cylinder>
@@ -2185,19 +2513,18 @@
             const holder = document.getElementById('studio-content-holder');
             if (!holder) return;
             const tgt = getActiveTarget();
-            const t = tgt.transform;
+            const tObj = tgt.transform;
 
-            // Tepat menempel di permukaan marker (0.008) saat posY === 0
-            const previewY = 0.008 + (t.posY * 0.5);
+            const previewY = 0.008 + (tObj.posY * 0.5);
 
             holder.setAttribute('position', `0 ${previewY.toFixed(3)} 0`);
-            holder.setAttribute('rotation', `${t.rotX} ${t.rotY} 0`);
-            holder.setAttribute('scale', `${t.scale} ${t.scale} ${t.scale}`);
+            holder.setAttribute('rotation', `${tObj.rotX} ${tObj.rotY} 0`);
+            holder.setAttribute('scale', `${tObj.scale} ${tObj.scale} ${tObj.scale}`);
 
-            if (t.autoRotate && tgt.contentType !== 'video') {
+            if (tObj.autoRotate && tgt.contentType !== 'video') {
                 holder.setAttribute(
                     'animation',
-                    `property: rotation; from: ${t.rotX} ${t.rotY} 0; to: ${t.rotX} ${t.rotY + 360} 0; loop: true; dur: 9000; easing: linear`
+                    `property: rotation; from: ${tObj.rotX} ${tObj.rotY} 0; to: ${tObj.rotX} ${tObj.rotY + 360} 0; loop: true; dur: 9000; easing: linear`
                 );
             } else {
                 holder.removeAttribute('animation');
@@ -2205,7 +2532,7 @@
         }
 
         /* =====================================================================
-           9. FULLSCREEN AR VIEWER (MULTI-TARGET MINDAR + AR.JS)
+           10. FULLSCREEN AR VIEWER (BORDERLESS MULTI-TARGET MINDAR)
         ===================================================================== */
         function prepareARMediaPool() {
             const pool = document.getElementById('ar-media-pool');
@@ -2224,7 +2551,6 @@
                     if (tgt.assetUrl) {
                         v.src = tgt.assetUrl;
                         v.load();
-                        // Unlock autoplay iOS lewat user gesture tombol Mulai AR
                         v.play().then(() => v.pause()).catch(() => {});
                     }
                     pool.appendChild(v);
@@ -2254,19 +2580,6 @@
             if (!list) return;
             list.innerHTML = '';
 
-            if (appState.markerType !== 'image') {
-                const guideCanvas = document.getElementById('marker-preview-canvas');
-                const img = document.createElement('img');
-                img.src = guideCanvas ? guideCanvas.toDataURL('image/png') : '';
-                img.className = 'w-36 h-36 rounded-xl bg-zinc-950 mx-auto object-contain';
-                list.appendChild(img);
-                const p = document.createElement('p');
-                p.className = 'text-[11px] text-zinc-300';
-                p.textContent = `Arahkan ke marker ${appState.markerType.toUpperCase()}`;
-                list.appendChild(p);
-                return;
-            }
-
             appState.targets.forEach((tgt, idx) => {
                 const item = document.createElement('div');
                 item.className = 'p-2 rounded-xl bg-zinc-900/80 border border-zinc-800 text-center';
@@ -2285,19 +2598,17 @@
         }
 
         async function launchARViewer() {
-            if (appState.markerType === 'image') {
-                if (appState.isCompilingMind) {
-                    showToast('Tunggu sebentar, gambar target sedang dikompilasi...', 'info');
-                    return;
-                }
-                if (appState.mindNeedsRecompile) {
-                    await compileAllTargetsToMind();
-                }
-                if (!appState.compiledMindBlobUrl && !appState.targetMindUrl) {
-                    showToast('Belum ada gambar target. Unggah minimal 1 gambar di tab 1. Target!', 'error');
-                    switchEditorTab('marker');
-                    return;
-                }
+            if (appState.isCompilingMind) {
+                showToast(t('toastCompilingWait'), 'info');
+                return;
+            }
+            if (appState.mindNeedsRecompile) {
+                await compileAllTargetsToMind();
+            }
+            if (!appState.compiledMindBlobUrl && !appState.targetMindUrl) {
+                showToast(t('toastNeedOneTarget'), 'error');
+                switchEditorTab('marker');
+                return;
             }
 
             prepareARMediaPool();
@@ -2320,22 +2631,15 @@
             const loadingOverlay = document.getElementById('ar-loading-overlay');
             const loadingTitle = document.getElementById('ar-loading-title');
             if (loadingOverlay) loadingOverlay.classList.remove('hidden');
+            if (loadingTitle) loadingTitle.textContent = t('toastStartingMultiAr', { count: appState.targets.length });
 
             try {
-                if (appState.markerType === 'image') {
-                    if (loadingTitle) loadingTitle.textContent = `Menyalakan Multi-Target AR (${appState.targets.length} marker)...`;
-                    await ensureMindARLibs();
-                    if (appState.arActive) buildMindARScene();
-                } else {
-                    if (loadingTitle) loadingTitle.textContent = 'Menyalakan Kamera Marker AR.js...';
-                    await ensureARJSLibs();
-                    if (loadingOverlay) loadingOverlay.classList.add('hidden');
-                    if (appState.arActive) buildARJSScene();
-                }
+                await ensureMindARLibs();
+                if (appState.arActive) buildMindARScene();
             } catch (err) {
                 console.error('AR engine load failed:', err);
                 if (loadingOverlay) loadingOverlay.classList.add('hidden');
-                showToast('Gagal memuat engine AR. Periksa koneksi internet Anda.', 'error');
+                showToast(t('toastArEngineFail'), 'error');
                 closeARViewer();
             }
         }
@@ -2346,8 +2650,19 @@
             document.getElementById('ar-play-btn').classList.toggle('hidden', !hasMedia);
             document.getElementById('ar-mute-btn').classList.toggle('hidden', !hasMedia);
             document.getElementById('ar-360-immersive-btn').classList.toggle('hidden', !has360);
-            document.getElementById('ar-360-immersive-btn').textContent = appState.is360Fullscreen ? 'Kembali ke Mode AR' : 'Mode Full 360°';
+            document.getElementById('ar-360-immersive-btn').textContent = appState.is360Fullscreen ? t('modeBackAr') : t('modeFull360');
         }
+
+        function syncMindARViewport() {
+            if (!appState.arActive) return;
+            window.dispatchEvent(new Event('resize'));
+        }
+
+        window.addEventListener('orientationchange', () => {
+            if (appState.arActive) {
+                setTimeout(syncMindARViewport, 250);
+            }
+        });
 
         function buildMindARScene() {
             const container = document.getElementById('ar-scene-container');
@@ -2360,16 +2675,15 @@
             let first360Idx = -1;
 
             appState.targets.forEach((tgt, idx) => {
-                const t = tgt.transform;
-                const scaleStr = `${t.scale} ${t.scale} ${t.scale}`;
-                // Tempel rata langsung ke permukaan target (z = 0.001 saat posY === 0)
-                const posZ = 0.001 + (t.posY * 0.35);
+                const tr = tgt.transform;
+                const scaleStr = `${tr.scale} ${tr.scale} ${tr.scale}`;
+                const posZ = 0.001 + (tr.posY * 0.35);
                 const posStr = `0 0 ${posZ.toFixed(4)}`;
                 const rotStr = tgt.contentType === 'video'
-                    ? `${t.rotX} 0 ${t.rotY}`
-                    : `${t.rotX} ${t.rotY} 0`;
-                const autoRotAttr = (t.autoRotate && tgt.contentType !== 'video')
-                    ? `animation="property: rotation; to: ${t.rotX} ${t.rotY + 360} 0; loop: true; dur: 9000; easing: linear"`
+                    ? `${tr.rotX} 0 ${tr.rotY}`
+                    : `${tr.rotX} ${tr.rotY} 0`;
+                const autoRotAttr = (tr.autoRotate && tgt.contentType !== 'video')
+                    ? `animation="property: rotation; to: ${tr.rotX} ${tr.rotY + 360} 0; loop: true; dur: 9000; easing: linear"`
                     : '';
 
                 if (tgt.contentType === '360' && first360Idx === -1) first360Idx = idx;
@@ -2393,6 +2707,7 @@
             container.innerHTML = `
                 <a-scene
                     id="arforge-mind-scene"
+                    embedded
                     mindar-image="imageTargetSrc: ${targetSrc}; maxTrack: ${maxTrack}; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001;"
                     color-space="sRGB"
                     renderer="colorManagement: true, physicallyCorrectLights, antialias: true"
@@ -2410,10 +2725,13 @@
             if (sceneEl) {
                 sceneEl.addEventListener('arReady', () => {
                     if (loadingOverlay) loadingOverlay.classList.add('hidden');
+                    // Re-sync MindAR video & WebGL canvas dimensions after mobile viewport settles
+                    setTimeout(syncMindARViewport, 120);
+                    setTimeout(syncMindARViewport, 450);
                 });
                 sceneEl.addEventListener('arError', () => {
                     if (loadingOverlay) loadingOverlay.classList.add('hidden');
-                    showToast('Gagal mengakses kamera. Pastikan izin kamera diaktifkan.', 'error');
+                    showToast(t('arCameraPermHint'), 'error');
                 });
             }
 
@@ -2425,7 +2743,7 @@
                     appState.activeFoundTargets.add(idx);
                     appState.lastFoundTargetIdx = idx;
                     const label = tgt.targetImageName || `Target ${idx + 1}`;
-                    setARStatus(true, appState.targets.length > 1 ? `Terdeteksi: ${label}` : 'Target Terdeteksi!');
+                    setARStatus(true, appState.targets.length > 1 ? t('statusDetectedFmt', { name: label }) : t('statusDetected'));
 
                     if (tgt.contentType === 'video' && tgt.assetUrl) {
                         const v = document.getElementById(`ar-video-player-${idx}`);
@@ -2454,81 +2772,10 @@
                     } else {
                         const remaining = Array.from(appState.activeFoundTargets)[0];
                         const remTgt = appState.targets[remaining];
-                        setARStatus(true, `Terdeteksi: ${remTgt.targetImageName || 'Target ' + (remaining + 1)}`);
+                        setARStatus(true, t('statusDetectedFmt', { name: remTgt.targetImageName || 'Target ' + (remaining + 1) }));
                     }
                 });
             });
-        }
-
-        function buildARJSScene() {
-            const container = document.getElementById('ar-scene-container');
-            container.innerHTML = '';
-
-            const tgt = getActiveTarget();
-            const idx = appState.activeTargetIndex;
-            const t = tgt.transform;
-            const scaleStr = `${t.scale} ${t.scale} ${t.scale}`;
-            const posY = 0.002 + t.posY;
-            const posStr = `0 ${posY.toFixed(4)} 0`;
-            const rotStr = `${t.rotX} ${t.rotY} 0`;
-            const autoRotAttr = (t.autoRotate && tgt.contentType !== 'video')
-                ? `animation="property: rotation; to: ${t.rotX} ${t.rotY + 360} 0; loop: true; dur: 9000; easing: linear"`
-                : '';
-
-            const markerAttrs = appState.markerType === 'kanji' ? 'preset="kanji"' : 'preset="hiro"';
-            const contentMarkup = buildContentMarkupForTarget(tgt, 'arjs', idx);
-            const skyMarkup = tgt.contentType === '360'
-                ? `<a-sky id="arforge-360-sky" src="#arforge-360-tex-${idx}" visible="false"></a-sky>`
-                : '';
-
-            container.innerHTML = `
-                <a-scene
-                    embedded
-                    vr-mode-ui="enabled: false"
-                    renderer="logarithmicDepthBuffer: true; antialias: true; alpha: true"
-                    arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono; patternRatio: 0.5;"
-                >
-                    <a-marker
-                        id="arforge-marker"
-                        ${markerAttrs}
-                        smooth="true"
-                        smoothCount="5"
-                        smoothTolerance="0.01"
-                        smoothThreshold="2"
-                        emitevents="true"
-                    >
-                        <a-entity id="arforge-flip-wrapper-${idx}" rotation="0 0 0">
-                            <a-entity id="arforge-transform-holder-${idx}" position="${posStr}" rotation="${rotStr}" scale="${scaleStr}" ${autoRotAttr}>
-                                ${contentMarkup}
-                            </a-entity>
-                        </a-entity>
-                    </a-marker>
-                    ${skyMarkup}
-                    <a-entity camera></a-entity>
-                </a-scene>
-            `;
-
-            const markerEl = document.getElementById('arforge-marker');
-            if (markerEl) {
-                markerEl.addEventListener('markerFound', () => {
-                    appState.lastFoundTargetIdx = idx;
-                    setARStatus(true);
-                    if (tgt.contentType === 'video' && tgt.assetUrl) {
-                        const v = document.getElementById(`ar-video-player-${idx}`);
-                        if (v) v.play().catch(() => {});
-                    } else if (tgt.contentType === 'audio' && tgt.assetUrl) {
-                        const a = document.getElementById(`ar-audio-player-${idx}`);
-                        if (a) a.play().catch(() => {});
-                    }
-                });
-                markerEl.addEventListener('markerLost', () => {
-                    setARStatus(false);
-                    const v = document.getElementById(`ar-video-player-${idx}`);
-                    const a = document.getElementById(`ar-audio-player-${idx}`);
-                    if (v) v.pause();
-                    if (a) a.pause();
-                });
-            }
         }
 
         function alignARFlatToTarget() {
@@ -2542,21 +2789,18 @@
                 if (wrapper) wrapper.setAttribute('rotation', '0 0 0');
                 if (holder) {
                     holder.setAttribute('rotation', '0 0 0');
-                    holder.setAttribute('position', appState.markerType === 'image' ? '0 0 0.001' : '0 0.002 0');
+                    holder.setAttribute('position', '0 0 0.001');
                 }
             });
-            showToast('Semua konten ditempelkan rata ke permukaan marker.', 'success');
+            showToast(t('toastAlignedFlat'), 'success');
         }
 
         function flipARContent180() {
             appState.arFlip180 = !appState.arFlip180;
             appState.targets.forEach((_, idx) => {
                 const wrapper = document.getElementById(`arforge-flip-wrapper-${idx}`);
-                if (!wrapper) return;
-                if (appState.markerType === 'image') {
+                if (wrapper) {
                     wrapper.setAttribute('rotation', appState.arFlip180 ? '0 0 180' : '0 0 0');
-                } else {
-                    wrapper.setAttribute('rotation', appState.arFlip180 ? '0 180 0' : '0 0 0');
                 }
             });
         }
@@ -2566,12 +2810,12 @@
             const txt = document.getElementById('ar-status-text');
             if (found) {
                 dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
-                txt.textContent = customText || 'Target Terdeteksi!';
+                txt.textContent = customText || t('statusDetected');
             } else {
                 dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
                 txt.textContent = appState.targets.length > 1
-                    ? `Arahkan ke salah satu dari ${appState.targets.length} target...`
-                    : 'Arahkan ke Gambar Target...';
+                    ? t('statusPointMultiFmt', { count: appState.targets.length })
+                    : t('statusPointSingle');
             }
         }
 
@@ -2591,7 +2835,7 @@
         function toggleARMediaPlay() {
             const el = getActiveARMediaEl();
             if (!el || !el.src) {
-                showToast('Tidak ada media aktif untuk diputar.', 'info');
+                showToast(t('toastNoActiveMedia'), 'info');
                 return;
             }
             if (el.paused) el.play().catch(() => {});
@@ -2613,7 +2857,7 @@
             if (!sky) return;
             appState.is360Fullscreen = !appState.is360Fullscreen;
             sky.setAttribute('visible', appState.is360Fullscreen ? 'true' : 'false');
-            btn.textContent = appState.is360Fullscreen ? 'Kembali ke Mode AR' : 'Mode Full 360°';
+            btn.textContent = appState.is360Fullscreen ? t('modeBackAr') : t('modeFull360');
         }
 
         function closeARViewer() {
@@ -2630,7 +2874,7 @@
                 try { mindScene.systems['mindar-image-system'].stop(); } catch (e) {}
             }
 
-            document.querySelectorAll('#arjs-video, #ar-scene-container video').forEach(v => {
+            document.querySelectorAll('#ar-scene-container video').forEach(v => {
                 if (v.srcObject) {
                     v.srcObject.getTracks().forEach(track => track.stop());
                     v.srcObject = null;
@@ -2652,34 +2896,31 @@
         }
 
         /* =====================================================================
-           10. SHARE LINK, QR CODE & STORAGE
+           11. SHARE LINK, QR CODE & STORAGE
         ===================================================================== */
         function buildShareableUrl() {
             const baseUrl = window.location.href.split('#')[0];
 
-            // Prioritas 1: Link super pendek hasil Auto-Upload GitHub (project.json)
             if (appState.publishedGitHubConfigPath) {
                 return `${baseUrl}#gh=${appState.publishedGitHubConfigPath}`;
             }
 
-            // Prioritas 2: Link pendek Cloud Firestore jika aktif
             if (appState.activeProjectId && window.ARCloud && window.ARCloud.isCloudMode()) {
                 return `${baseUrl}#project=${appState.activeProjectId}`;
             }
 
-            // Prioritas 3: Link hash base64 (mendukung multi-target URL publik)
             const payload = {
                 v: 2,
                 n: appState.projectName,
-                m: appState.markerType,
+                m: 'image',
                 tm: appState.targetMindUrl || '',
-                ts: appState.targets.map((t, idx) => ({
-                    name: t.targetImageName || `Target ${idx + 1}`,
-                    ti: t.targetImageUrl || '',
-                    c: t.contentType,
-                    u: t.isLocalAsset ? '' : (t.assetUrl || ''),
-                    va: Number((t.videoAspect || (16 / 9)).toFixed(3)),
-                    t: t.transform
+                ts: appState.targets.map((tgt, idx) => ({
+                    name: tgt.targetImageName || `Target ${idx + 1}`,
+                    ti: tgt.targetImageUrl || '',
+                    c: tgt.contentType,
+                    u: tgt.isLocalAsset ? '' : (tgt.assetUrl || ''),
+                    va: Number((tgt.videoAspect || (16 / 9)).toFixed(3)),
+                    t: tgt.transform
                 }))
             };
 
@@ -2692,15 +2933,6 @@
             if (!listEl) return;
             listEl.innerHTML = '';
 
-            if (appState.markerType !== 'image') {
-                const tgt = getActiveTarget();
-                listEl.innerHTML = `
-                    <div><span class="text-emerald-400 font-semibold">✓ Marker:</span> Preset ${appState.markerType.toUpperCase()}</div>
-                    <div>${tgt.isLocalAsset ? '<span class="text-amber-400 font-semibold">⚠ Konten:</span> Masih lokal — klik Upload ke GitHub' : '<span class="text-emerald-400 font-semibold">✓ Konten:</span> Siap dibagikan'}</div>
-                `;
-                return;
-            }
-
             appState.targets.forEach((tgt, idx) => {
                 const targetReady = !!(appState.targetMindUrl && !appState.mindNeedsRecompile) || !!tgt.targetImageUrl;
                 const assetReady = !tgt.assetUrl || !tgt.isLocalAsset;
@@ -2709,16 +2941,16 @@
 
                 const left = document.createElement('span');
                 left.className = 'truncate text-zinc-200 font-medium';
-                left.textContent = `#${idx + 1} ${tgt.targetImageName || 'Target ' + (idx + 1)} (${contentMeta[tgt.contentType].label})`;
+                left.textContent = `#${idx + 1} ${tgt.targetImageName || 'Target ' + (idx + 1)} (${getContentLabel(tgt.contentType)})`;
 
                 const right = document.createElement('span');
                 right.className = 'shrink-0 font-semibold';
                 if (targetReady && assetReady) {
                     right.classList.add('text-emerald-400');
-                    right.textContent = '✓ Siap QR';
+                    right.textContent = t('readyQrBadge');
                 } else {
                     right.classList.add('text-amber-400');
-                    right.textContent = '⚠ Perlu Upload';
+                    right.textContent = t('needsUploadBadge');
                 }
 
                 row.appendChild(left);
@@ -2735,24 +2967,24 @@
 
             const badge = document.getElementById('share-cloud-badge');
             if (appState.publishedGitHubConfigPath) {
-                badge.textContent = 'Live di GitHub';
+                badge.textContent = t('badgeLiveGh');
                 badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
             } else if (appState.activeProjectId) {
-                badge.textContent = 'Tersimpan';
+                badge.textContent = t('badgeSaved');
                 badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
             } else {
-                badge.textContent = 'Belum Disimpan';
+                badge.textContent = t('badgeNotSaved');
                 badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400';
             }
 
             const qrBox = document.getElementById('qrcode-box');
             qrBox.innerHTML = '';
             if (typeof QRCode === 'undefined') {
-                qrBox.innerHTML = '<p class="text-xs text-zinc-500 p-4">Memuat QR Code...</p>';
+                qrBox.innerHTML = `<p class="text-xs text-zinc-500 p-4">${t('loadingQrText')}</p>`;
                 loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js')
                     .then(() => renderShareLinkAndQR())
                     .catch(() => {
-                        qrBox.innerHTML = '<p class="text-xs text-rose-500 p-4">Gagal memuat generator QR.</p>';
+                        qrBox.innerHTML = `<p class="text-xs text-rose-500 p-4">${t('qrLoadFailText')}</p>`;
                     });
                 return;
             }
@@ -2766,13 +2998,13 @@
                     correctLevel: QRCode.CorrectLevel.M
                 });
             } catch (err) {
-                qrBox.innerHTML = '<p class="text-xs text-amber-400 p-4 text-center">URL panjang — klik "Upload ke GitHub" di atas agar QR Code menjadi pendek & mudah di-scan.</p>';
+                qrBox.innerHTML = `<p class="text-xs text-amber-400 p-4 text-center">${t('qrLongUrlWarn')}</p>`;
             }
         }
 
         function openShareModal() {
             document.getElementById('share-modal').classList.remove('hidden');
-            document.getElementById('project-name-input').value = appState.projectName || 'Proyek AR Baru';
+            document.getElementById('project-name-input').value = appState.projectName || t('defaultProjectName');
             renderShareLinkAndQR();
         }
 
@@ -2786,9 +3018,9 @@
             input.setSelectionRange(0, 99999);
             try {
                 document.execCommand('copy');
-                showToast('Tautan AR berhasil disalin!', 'success');
+                showToast(t('toastLinkCopied'), 'success');
             } catch (err) {
-                showToast('Gagal menyalin tautan otomatis.', 'error');
+                showToast(t('toastCopyFail'), 'error');
             }
         }
 
@@ -2800,42 +3032,42 @@
             else if (qrImg) dataUrl = qrImg.src;
 
             if (!dataUrl) {
-                showToast('QR Code belum tersedia.', 'error');
+                showToast(t('toastQrUnavailable'), 'error');
                 return;
             }
             const a = document.createElement('a');
             a.href = dataUrl;
             a.download = 'arforge-multi-target-qr.png';
             a.click();
-            showToast('QR Code diunduh!', 'success');
+            showToast(t('toastQrDownloaded'), 'success');
         }
 
         async function publishCurrentProjectToCloud() {
             const btn = document.getElementById('btn-publish-cloud');
             const nameInput = document.getElementById('project-name-input').value.trim();
-            appState.projectName = nameInput || 'Proyek AR Tanpa Nama';
+            appState.projectName = nameInput || t('defaultProjectName');
 
             btn.disabled = true;
-            btn.textContent = 'Menyimpan...';
+            btn.textContent = t('savingBtn');
 
             try {
                 const payload = {
                     name: appState.projectName,
-                    markerType: appState.markerType,
+                    markerType: 'image',
                     targetMindUrl: appState.targetMindUrl || '',
                     publishedGitHubConfigPath: appState.publishedGitHubConfigPath || '',
-                    compiledMindBase64: appState.markerType === 'image' ? (appState.compiledMindBase64 || '') : '',
-                    targets: appState.targets.map((t, idx) => ({
-                        name: t.targetImageName || `Target ${idx + 1}`,
-                        targetImageDataUrl: t.targetImageDataUrl || '',
-                        targetImageUrl: t.targetImageUrl || '',
-                        targetImageAspect: t.targetImageAspect || 1,
-                        targetImageName: t.targetImageName || '',
-                        contentType: t.contentType,
-                        assetUrl: !t.isLocalAsset ? (t.assetUrl || '') : (t.localAssetDataUrl || ''),
-                        assetName: t.assetName || '',
-                        videoAspect: t.videoAspect || (16 / 9),
-                        transform: { ...t.transform }
+                    compiledMindBase64: appState.compiledMindBase64 || '',
+                    targets: appState.targets.map((tgt, idx) => ({
+                        name: tgt.targetImageName || `Target ${idx + 1}`,
+                        targetImageDataUrl: tgt.targetImageDataUrl || '',
+                        targetImageUrl: tgt.targetImageUrl || '',
+                        targetImageAspect: tgt.targetImageAspect || 1,
+                        targetImageName: tgt.targetImageName || '',
+                        contentType: tgt.contentType,
+                        assetUrl: !tgt.isLocalAsset ? (tgt.assetUrl || '') : (tgt.localAssetDataUrl || ''),
+                        assetName: tgt.assetName || '',
+                        videoAspect: tgt.videoAspect || (16 / 9),
+                        transform: { ...tgt.transform }
                     })),
                     updatedAt: Date.now()
                 };
@@ -2844,7 +3076,7 @@
                     const projectId = await window.ARCloud.saveProject(payload, appState.activeProjectId);
                     appState.activeProjectId = projectId;
                     renderShareLinkAndQR();
-                    showToast('Proyek berhasil disimpan ke Cloud!', 'success');
+                    showToast(t('toastSavedCloud'), 'success');
                 } else {
                     const localId = appState.activeProjectId || ('local_' + Date.now());
                     const list = loadLocalProjects();
@@ -2857,14 +3089,14 @@
                     appState.activeProjectId = localId;
                     renderCloudProjectsList();
                     renderShareLinkAndQR();
-                    showToast('Proyek disimpan di browser!', 'success');
+                    showToast(t('toastSavedLocal'), 'success');
                 }
             } catch (err) {
                 console.error('Save project error:', err);
-                showToast('Gagal menyimpan proyek (ukuran file mungkin terlalu besar).', 'error');
+                showToast(t('toastSaveFail'), 'error');
             } finally {
                 btn.disabled = false;
-                btn.textContent = 'Simpan';
+                btn.textContent = t('saveBtn');
             }
         }
 
@@ -2892,7 +3124,7 @@
             badge.textContent = cloudProjectsCache.length;
 
             if (!cloudProjectsCache.length) {
-                container.innerHTML = '<div class="text-center text-xs text-zinc-500 py-10">Belum ada proyek yang disimpan.</div>';
+                container.innerHTML = `<div class="text-center text-xs text-zinc-500 py-10">${t('noSavedProjects')}</div>`;
                 return;
             }
 
@@ -2906,12 +3138,12 @@
 
                 const title = document.createElement('div');
                 title.className = 'text-xs font-bold text-white truncate';
-                title.textContent = proj.name || 'Proyek AR';
+                title.textContent = proj.name || t('defaultProjectName');
 
                 const meta = document.createElement('div');
                 meta.className = 'text-[11px] text-zinc-400 mt-0.5 truncate';
                 const tCount = Array.isArray(proj.targets) ? proj.targets.length : 1;
-                meta.textContent = `${tCount} Marker • ${(proj.markerType || 'image').toUpperCase()}`;
+                meta.textContent = `${tCount} Target(s) • BORDERLESS`;
 
                 info.appendChild(title);
                 info.appendChild(meta);
@@ -2922,17 +3154,17 @@
                 const loadBtn = document.createElement('button');
                 loadBtn.type = 'button';
                 loadBtn.className = 'py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[11px] font-semibold text-white transition cursor-pointer';
-                loadBtn.textContent = 'Muat';
+                loadBtn.textContent = t('loadBtn');
                 loadBtn.onclick = () => {
                     applyLoadedProject(proj, false);
                     closeProjectsModal();
-                    showToast(`Proyek "${proj.name}" dimuat!`, 'success');
+                    showToast(t('toastProjectLoaded', { name: proj.name }), 'success');
                 };
 
                 const delBtn = document.createElement('button');
                 delBtn.type = 'button';
                 delBtn.className = 'py-1.5 px-2.5 rounded-lg bg-zinc-800 hover:bg-rose-600/80 text-[11px] font-medium text-zinc-300 hover:text-white transition cursor-pointer';
-                delBtn.textContent = 'Hapus';
+                delBtn.textContent = t('deleteBtn');
                 delBtn.onclick = async () => {
                     if (window.ARCloud && window.ARCloud.isReady()) {
                         await window.ARCloud.deleteProject(proj.id);
@@ -2943,7 +3175,7 @@
                         renderCloudProjectsList();
                     }
                     if (appState.activeProjectId === proj.id) appState.activeProjectId = null;
-                    showToast('Proyek dihapus.', 'info');
+                    showToast(t('toastProjectDeleted'), 'info');
                 };
 
                 actions.appendChild(loadBtn);
@@ -2956,8 +3188,7 @@
 
         async function applyLoadedProject(proj, showLauncherModal = false) {
             appState.activeProjectId = proj.id || null;
-            appState.projectName = proj.name || 'Proyek AR';
-            appState.markerType = proj.markerType || 'image';
+            appState.projectName = proj.name || t('defaultProjectName');
             appState.publishedGitHubConfigPath = proj.publishedGitHubConfigPath || '';
 
             const rawTargets = Array.isArray(proj.targets) && proj.targets.length
@@ -2991,7 +3222,7 @@
 
                     contentType: cType,
                     assetUrl: aUrl,
-                    assetName: rt.assetName || (aUrl ? (aUrl.split('/').pop().split('?')[0] || 'Aset Tautan') : contentMeta[cType].demoName),
+                    assetName: rt.assetName || (aUrl ? (aUrl.split('/').pop().split('?')[0] || 'Linked Asset') : getContentDemoName(cType)),
                     videoAspect: rt.videoAspect || rt.va || (16 / 9),
                     isLocalAsset: isEmbedded,
                     localAssetFile: null,
@@ -3013,50 +3244,52 @@
             const startBtnText = document.getElementById('shared-start-btn-text');
 
             if (showLauncherModal) {
-                const countTxt = appState.targets.length > 1 ? `${appState.targets.length} Marker` : '1 Marker';
-                document.getElementById('shared-summary-text').textContent =
-                    `"${appState.projectName}" (${countTxt}) siap dijalankan. Ketuk tombol di bawah lalu arahkan kamera ke gambar target.`;
+                const countTxt = appState.targets.length > 1
+                    ? `${appState.targets.length} Targets`
+                    : '1 Target';
+                document.getElementById('shared-summary-text').textContent = t('sharedSummaryFmt', {
+                    name: appState.projectName,
+                    count: countTxt
+                });
                 document.getElementById('shared-launcher-modal').classList.remove('hidden');
             }
 
-            if (appState.markerType === 'image') {
-                if (proj.targetMindUrl) {
-                    appState.targetMindUrl = proj.targetMindUrl;
-                    appState.compiledMindBlobUrl = proj.targetMindUrl;
-                    appState.compiledMindBuffer = null;
-                    appState.mindNeedsRecompile = false;
-                } else if (proj.compiledMindBase64) {
-                    const bytes = base64ToUint8Array(proj.compiledMindBase64);
-                    appState.compiledMindBuffer = bytes.buffer;
-                    appState.compiledMindBase64 = proj.compiledMindBase64;
-                    appState.compiledMindBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
-                    appState.mindNeedsRecompile = false;
-                } else if (appState.targets.some(t => t.targetImageUrl)) {
-                    if (showLauncherModal && startBtn && startBtnText) {
-                        startBtn.disabled = true;
-                        startBtnText.textContent = 'Menyiapkan Gambar Target...';
+            if (proj.targetMindUrl) {
+                appState.targetMindUrl = proj.targetMindUrl;
+                appState.compiledMindBlobUrl = proj.targetMindUrl;
+                appState.compiledMindBuffer = null;
+                appState.mindNeedsRecompile = false;
+            } else if (proj.compiledMindBase64) {
+                const bytes = base64ToUint8Array(proj.compiledMindBase64);
+                appState.compiledMindBuffer = bytes.buffer;
+                appState.compiledMindBase64 = proj.compiledMindBase64;
+                appState.compiledMindBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+                appState.mindNeedsRecompile = false;
+            } else if (appState.targets.some(tItem => tItem.targetImageUrl)) {
+                if (showLauncherModal && startBtn && startBtnText) {
+                    startBtn.disabled = true;
+                    startBtnText.textContent = t('preparingTargetBtn');
+                }
+                for (const tItem of appState.targets) {
+                    if (tItem.targetImageUrl && !tItem.targetImageDataUrl) {
+                        try {
+                            const rawImg = await new Promise((resolve, reject) => {
+                                const im = new Image();
+                                im.crossOrigin = 'anonymous';
+                                im.onload = () => resolve(im);
+                                im.onerror = reject;
+                                im.src = tItem.targetImageUrl;
+                            });
+                            const { dataUrl, aspect } = resizeImageToDataUrl(rawImg);
+                            tItem.targetImageDataUrl = dataUrl;
+                            tItem.targetImageAspect = aspect;
+                        } catch (e) {}
                     }
-                    for (const t of appState.targets) {
-                        if (t.targetImageUrl && !t.targetImageDataUrl) {
-                            try {
-                                const rawImg = await new Promise((resolve, reject) => {
-                                    const im = new Image();
-                                    im.crossOrigin = 'anonymous';
-                                    im.onload = () => resolve(im);
-                                    im.onerror = reject;
-                                    im.src = t.targetImageUrl;
-                                });
-                                const { dataUrl, aspect } = resizeImageToDataUrl(rawImg);
-                                t.targetImageDataUrl = dataUrl;
-                                t.targetImageAspect = aspect;
-                            } catch (e) {}
-                        }
-                    }
-                    await compileAllTargetsToMind();
-                    if (showLauncherModal && startBtn && startBtnText) {
-                        startBtn.disabled = false;
-                        startBtnText.textContent = 'Buka Kamera AR Sekarang';
-                    }
+                }
+                await compileAllTargetsToMind();
+                if (showLauncherModal && startBtn && startBtnText) {
+                    startBtn.disabled = false;
+                    startBtnText.textContent = t('openArNow');
                 }
             }
 
@@ -3074,7 +3307,7 @@
         }
 
         /* =====================================================================
-           11. LOAD SHARED HASH ON STARTUP (#gh=, #project=, atau #ar=)
+           12. LOAD SHARED HASH ON STARTUP (#gh=, #project=, or #ar=)
         ===================================================================== */
         async function checkSharedHashOnLoad() {
             const hash = window.location.hash;
@@ -3085,13 +3318,13 @@
                 if (!ghPath) return;
                 try {
                     const res = await fetch(`https://cdn.jsdelivr.net/gh/${ghPath}`);
-                    if (!res.ok) throw new Error('Manifest GitHub tidak ditemukan.');
+                    if (!res.ok) throw new Error('GitHub manifest not found.');
                     const manifest = await res.json();
                     manifest.publishedGitHubConfigPath = ghPath;
                     await applyLoadedProject(manifest, true);
                 } catch (err) {
                     console.error('GitHub manifest load error:', err);
-                    showToast('Gagal memuat proyek AR dari GitHub.', 'error');
+                    showToast(t('toastGhManifestError'), 'error');
                 }
                 return;
             }
@@ -3110,9 +3343,9 @@
                     try {
                         const proj = await window.ARCloud.getProjectById(projectId);
                         if (proj) await applyLoadedProject(proj, true);
-                        else showToast('Proyek AR pada tautan tidak ditemukan.', 'error');
+                        else showToast(t('toastProjectNotFound'), 'error');
                     } catch (err) {
-                        showToast('Gagal memuat proyek AR dari cloud.', 'error');
+                        showToast(t('toastProjectNotFound'), 'error');
                     }
                 }
                 return;
@@ -3124,8 +3357,7 @@
                     const decoded = decodeURIComponent(escape(atob(encoded)));
                     const data = JSON.parse(decoded);
                     await applyLoadedProject({
-                        name: data.n || 'Pengalaman AR',
-                        markerType: data.m || 'hiro',
+                        name: data.n || 'AR Experience',
                         targetMindUrl: data.tm || '',
                         targets: data.ts || [{
                             targetImageUrl: data.ti || '',
@@ -3137,15 +3369,13 @@
                     }, true);
                 } catch (err) {
                     console.error('Hash decode error:', err);
-                    showToast('Tautan AR tidak valid.', 'error');
+                    showToast(t('toastInvalidHash'), 'error');
                 }
             }
         }
 
         window.addEventListener('DOMContentLoaded', async function () {
-            updateGitHubNavIndicator();
-            preloadPresetMarkerImages();
-            syncUIWithActiveTarget();
+            setLanguage('en');
             await ensureStudioLibs();
             initStudioPreview();
             checkSharedHashOnLoad();
@@ -3172,7 +3402,7 @@
             if (!firebaseConfig) {
                 cloudProjectsCache = loadLocalProjects();
                 renderCloudProjectsList();
-                if (statusEl) statusEl.textContent = 'Mode Penyimpanan Lokal Browser aktif.';
+                if (statusEl) statusEl.textContent = t('localStorageMode');
                 return;
             }
 
@@ -3190,7 +3420,7 @@
                 }
 
                 cloudReady = true;
-                if (statusEl) statusEl.textContent = `Terhubung ke Cloud • ID: ${currentUser.uid}`;
+                if (statusEl) statusEl.textContent = t('cloudConnectedFmt', { uid: currentUser.uid });
 
                 const projectsCol = collection(db, 'artifacts', appId, 'public', 'data', 'ar_projects');
                 onSnapshot(
@@ -3212,7 +3442,7 @@
                 console.error('Cloud init error:', err);
                 cloudProjectsCache = loadLocalProjects();
                 renderCloudProjectsList();
-                if (statusEl) statusEl.textContent = 'Menggunakan penyimpanan lokal browser.';
+                if (statusEl) statusEl.textContent = t('localStorageMode');
             }
         }
 
@@ -3221,7 +3451,7 @@
             isCloudMode: () => cloudReady && !!currentUser && !!db,
 
             saveProject: async (payload, existingId = null) => {
-                if (!currentUser || !db) throw new Error('Cloud belum terautentikasi.');
+                if (!currentUser || !db) throw new Error('Cloud not authenticated.');
                 const dataToSave = {
                     ...payload,
                     ownerId: currentUser.uid,
@@ -3257,3 +3487,4 @@
     </script>
 </body>
 </html>
+
