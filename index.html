@@ -53,10 +53,14 @@
             border: 1px solid rgba(255, 255, 255, 0.08);
         }
 
-        /* AR Mode Overrides */
-        body.ar-active {
+        /* AR Mode Overrides (hilangkan celah putih di iOS Portrait) */
+        html.ar-active, body.ar-active {
             overflow: hidden !important;
-            background: transparent !important;
+            background: #000000 !important;
+            width: 100% !important;
+            height: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
         }
         body.ar-active #studio-app {
             display: none !important;
@@ -74,7 +78,7 @@
             height: 100vh;
             z-index: 10;
             overflow: hidden;
-            background: transparent;
+            background: #000000;
         }
         #ar-scene-container video {
             z-index: 1 !important;
@@ -127,9 +131,9 @@
                 Konfigurasi AR berhasil dimuat dari tautan. Izinkan akses kamera lalu arahkan ke gambar target untuk melihat konten.
             </p>
             <div class="flex flex-col gap-3">
-                <button type="button" onclick="startFromSharedLink()" class="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] transition font-semibold text-white shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 cursor-pointer">
+                <button type="button" id="shared-start-btn" onclick="startFromSharedLink()" class="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-wait active:scale-[0.98] transition font-semibold text-white shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 cursor-pointer">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    Buka Kamera AR Sekarang
+                    <span id="shared-start-btn-text">Buka Kamera AR Sekarang</span>
                 </button>
                 <button type="button" onclick="dismissSharedLauncher()" class="w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium transition cursor-pointer">
                     Edit di Studio Dulu
@@ -215,14 +219,25 @@
                         </button>
                     </div>
 
-                    <!-- Borderless Image Upload Box (MindAR) -->
+                    <!-- Borderless Image Upload + Public URL Box (MindAR) -->
                     <div id="custom-marker-upload-box" class="flex flex-col gap-3">
                         <label class="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-zinc-700 hover:border-indigo-500 bg-zinc-900/60 cursor-pointer transition text-center">
                             <svg class="w-7 h-7 text-indigo-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             <span class="text-xs font-semibold text-white">Unggah Gambar Target Bebas (PNG / JPG)</span>
-                            <span class="text-[11px] text-zinc-400 mt-0.5">Langsung scan foto/ilustrasi asli tanpa frame hitam!</span>
+                            <span class="text-[11px] text-zinc-400 mt-0.5">Untuk tes langsung di perangkat ini</span>
                             <input type="file" id="custom-marker-input" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleBorderlessImageUpload(event)">
                         </label>
+
+                        <!-- Public Target URL Input (For Cross-Device Share / QR) -->
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Atau Tempel URL Gambar Target / `.mind` (Wajib untuk Share QR)</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="target-url-input" placeholder="https://.../burung.jpg atau ./targets.mind" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
+                                <button type="button" onclick="applyTargetUrl()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer">
+                                    Terapkan
+                                </button>
+                            </div>
+                        </div>
 
                         <!-- MindAR Compilation Progress Bar -->
                         <div id="mind-compile-box" class="hidden p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex flex-col gap-2">
@@ -245,7 +260,7 @@
                                 <span id="marker-quality-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full font-semibold"></span>
                             </div>
                             <h3 id="active-marker-title" class="text-sm font-bold text-white truncate mt-0.5">Belum ada gambar diunggah</h3>
-                            <p id="active-marker-desc" class="text-[11px] text-zinc-400 mt-1 leading-relaxed">Unggah gambar apa saja (ilustrasi, poster, kartu), lalu arahkan kamera langsung ke gambar aslinya tanpa bingkai.</p>
+                            <p id="active-marker-desc" class="text-[11px] text-zinc-400 mt-1 leading-relaxed">Unggah gambar apa saja atau tempel URL publiknya, lalu arahkan kamera langsung ke gambar aslinya tanpa bingkai.</p>
                             <div class="flex flex-wrap justify-center sm:justify-start gap-2 mt-3">
                                 <button type="button" onclick="downloadPrintableMarker()" class="py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition cursor-pointer">
                                     Unduh Gambar Target
@@ -309,15 +324,15 @@
                     <label class="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-zinc-700 hover:border-indigo-500 bg-zinc-900/60 cursor-pointer transition text-center">
                         <svg class="w-7 h-7 text-indigo-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                         <span id="upload-asset-label" class="text-xs font-semibold text-white">Unggah File 3D (.glb / .gltf)</span>
-                        <span class="text-[11px] text-zinc-400 mt-0.5">Klik untuk memilih file dari perangkat</span>
+                        <span class="text-[11px] text-zinc-400 mt-0.5">Untuk tes langsung di perangkat ini</span>
                         <input type="file" id="asset-file-input" accept=".glb,.gltf" class="hidden" onchange="handleAssetFileUpload(event)">
                     </label>
 
                     <!-- Public URL Input -->
                     <div>
-                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Atau Tempel URL Aset Publik (HTTPS + CORS)</label>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Atau Tempel URL Aset Publik (Wajib untuk Share QR)</label>
                         <div class="flex gap-2">
-                            <input type="url" id="asset-url-input" placeholder="https://example.com/model.glb" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
+                            <input type="text" id="asset-url-input" placeholder="https://.../model.glb atau ./video.mp4" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
                             <button type="button" onclick="applyAssetUrl()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer">
                                 Terapkan
                             </button>
@@ -393,7 +408,7 @@
 
                 <!-- Quick Tips Card -->
                 <div class="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 text-xs text-zinc-400 leading-relaxed">
-                    <strong class="text-zinc-200">Tips Video Menempel Rata:</strong> Saat memilih konten <strong>Video</strong>, posisi otomatis disetel menempel datar (`0°`) tepat di atas gambar target—baik di pratinjau Studio maupun di kamera AR, sehingga tidak perlu memutar Rotasi X.
+                    <strong class="text-zinc-200">Cara Share QR Lintas HP di GitHub Pages:</strong> Upload file gambar target (atau `.mind`) dan video/3D Anda ke repo GitHub Pages, lalu tempel linknya (misal <code class="text-indigo-300">./burung.jpg</code> & <code class="text-indigo-300">./burung.mp4</code>) di kolom URL Tab 1 & Tab 2 sebelum klik <strong>Share & QR</strong>.
                 </div>
             </section>
 
@@ -467,26 +482,28 @@
                 </button>
             </div>
 
+            <!-- Cross-Device Readiness Checklist -->
+            <div id="share-readiness-box" class="mb-4 p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex flex-col gap-2 text-xs">
+                <div class="font-bold text-zinc-200">Status Share Lintas Perangkat (HP Lain)</div>
+                <div id="share-status-target" class="text-zinc-400"></div>
+                <div id="share-status-asset" class="text-zinc-400"></div>
+                <p id="share-local-help" class="hidden text-[11px] text-amber-300/90 mt-1 pt-2 border-t border-zinc-800 leading-relaxed">
+                    File unggahan lokal hanya ada di perangkat ini. Agar QR Code langsung jalan di HP lain, upload file target (gambar / <strong>.mind</strong>) & video/3D ke repo GitHub Pages Anda lalu tempel URL-nya di kolom URL Tab 1 & Tab 2.
+                </p>
+            </div>
+
             <!-- Save / Publish Section -->
             <div class="mb-4 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 flex flex-col gap-2.5">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold text-indigo-300">Simpan Proyek</span>
                     <span id="share-cloud-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">Belum Disimpan</span>
                 </div>
-                <p class="text-[11px] text-zinc-400 leading-relaxed">
-                    Simpan konfigurasi proyek Anda agar mudah dibuka ulang atau dibagikan lewat tautan & QR Code.
-                </p>
                 <div class="flex gap-2">
                     <input type="text" id="project-name-input" placeholder="Nama proyek AR (mis. Lukisan Burung AR)" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder-zinc-500">
                     <button type="button" id="btn-publish-cloud" onclick="publishCurrentProjectToCloud()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shrink-0 cursor-pointer">
                         Simpan
                     </button>
                 </div>
-            </div>
-
-            <!-- Warning if Local Blob Files are used -->
-            <div id="share-local-warning" class="hidden mb-4 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs leading-relaxed">
-                <strong>Catatan Berbagi Lintas Perangkat:</strong> Anda menggunakan file unggahan lokal. Untuk membuka konten yang sama di perangkat lain melalui tautan/QR, gunakan <strong>URL Aset Publik (HTTPS)</strong> pada tab Konten AR.
             </div>
 
             <!-- QR Code Display -->
@@ -612,10 +629,17 @@
         let mindARReady = false;
         let arjsReady = false;
 
-        /**
-         * Komponen A-Frame kustom 'fit-model' agar model .glb/.gltf
-         * otomatis ternormalisasi ukurannya & terpusat rapi.
-         */
+        function resolvePublicUrl(rawInput) {
+            const val = (rawInput || '').trim();
+            if (!val) return '';
+            if (/^https?:\/\//i.test(val)) return val;
+            try {
+                return new URL(val, window.location.href).href;
+            } catch {
+                return '';
+            }
+        }
+
         function registerCustomAFrameComponents() {
             if (!window.AFRAME || AFRAME.components['fit-model']) return;
             AFRAME.registerComponent('fit-model', {
@@ -710,11 +734,14 @@
             activeProjectId: null,
 
             markerType: 'image',         // 'image' (MindAR borderless) | 'hiro' | 'kanji'
-            targetImageDataUrl: null,    // Gambar asli tanpa bingkai (resized max 640px)
-            targetImageAspect: 1.0,      // width / height gambar target
+            targetImageDataUrl: null,    // Preview gambar target (resized max 640px)
+            targetImageUrl: '',          // URL publik gambar target (HTTPS) untuk share QR
+            targetMindUrl: '',           // URL publik file .mind (HTTPS) untuk share QR instan
+            isLocalTarget: false,        // True jika target berasal dari upload lokal
+            targetImageAspect: 1.0,
             targetImageName: '',
-            compiledMindBlobUrl: null,   // ObjectURL file .mind hasil kompilasi MindAR
-            compiledMindBase64: null,    // Base64 .mind untuk simpan cloud/lokal
+            compiledMindBlobUrl: null,   // ObjectURL atau HTTPS URL file .mind aktif
+            compiledMindBase64: null,
             isCompilingMind: false,
 
             contentType: '3d',           // '3d' | 'video' | 'audio' | '360'
@@ -743,28 +770,28 @@
                 label: 'Model 3D',
                 uploadLabel: 'Unggah File 3D (.glb / .gltf)',
                 accept: '.glb,.gltf',
-                placeholder: 'https://example.com/model.glb',
+                placeholder: 'https://.../model.glb atau ./model.glb',
                 demoName: 'Demo Kristal 3D Bawaan'
             },
             'video': {
                 label: 'Video',
                 uploadLabel: 'Unggah File Video (.mp4 / .webm)',
                 accept: 'video/mp4,video/webm,video/ogg',
-                placeholder: 'https://example.com/video.mp4',
+                placeholder: 'https://.../video.mp4 atau ./video.mp4',
                 demoName: 'Demo Layar Video Bawaan'
             },
             'audio': {
                 label: 'Audio',
                 uploadLabel: 'Unggah File Audio (.mp3 / .wav / .ogg)',
                 accept: 'audio/mpeg,audio/wav,audio/ogg',
-                placeholder: 'https://example.com/audio.mp3',
+                placeholder: 'https://.../audio.mp3 atau ./audio.mp3',
                 demoName: 'Demo Visualizer Audio Bawaan'
             },
             '360': {
                 label: 'Foto 360°',
                 uploadLabel: 'Unggah Foto 360° Equirectangular (.jpg / .png)',
                 accept: 'image/jpeg,image/png,image/webp',
-                placeholder: 'https://example.com/panorama360.jpg',
+                placeholder: 'https://.../panorama360.jpg',
                 demoName: 'Demo Panorama 360° Bawaan'
             }
         };
@@ -854,11 +881,11 @@
                 tagEl.textContent = 'Image Target (Tanpa Bingkai)';
                 stageLabel.textContent = 'GAMBAR BEBAS (MINDAR)';
                 descEl.textContent = 'Scan langsung gambar asli Anda tanpa bingkai hitam apa pun.';
-                if (appState.compiledMindBlobUrl) {
+                if (appState.compiledMindBlobUrl || appState.targetMindUrl) {
                     titleEl.textContent = appState.targetImageName || 'Gambar Target Siap';
-                    mindBtn.classList.remove('hidden');
+                    mindBtn.classList.toggle('hidden', !appState.compiledMindBlobUrl);
                     if (qualityBadge) {
-                        qualityBadge.textContent = 'Siap Scan (Tanpa Bingkai)';
+                        qualityBadge.textContent = appState.isLocalTarget ? 'Siap Scan (Lokal)' : 'Siap Scan & Share';
                         qualityBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
                         qualityBadge.classList.remove('hidden');
                     }
@@ -906,6 +933,29 @@
             return bytes;
         }
 
+        function resizeImageToDataUrl(rawImg) {
+            const maxDim = 640;
+            let w = rawImg.width;
+            let h = rawImg.height;
+            if (w > maxDim || h > maxDim) {
+                if (w >= h) {
+                    h = Math.round((h / w) * maxDim);
+                    w = maxDim;
+                } else {
+                    w = Math.round((w / h) * maxDim);
+                    h = maxDim;
+                }
+            }
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(rawImg, 0, 0, w, h);
+            return { dataUrl: c.toDataURL('image/jpeg', 0.9), aspect: w / h };
+        }
+
         async function handleBorderlessImageUpload(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
@@ -914,42 +964,89 @@
             reader.onload = async (e) => {
                 const rawImg = new Image();
                 rawImg.onload = async () => {
-                    const maxDim = 640;
-                    let w = rawImg.width;
-                    let h = rawImg.height;
-                    if (w > maxDim || h > maxDim) {
-                        if (w >= h) {
-                            h = Math.round((h / w) * maxDim);
-                            w = maxDim;
-                        } else {
-                            w = Math.round((w / h) * maxDim);
-                            h = maxDim;
-                        }
-                    }
-
-                    const c = document.createElement('canvas');
-                    c.width = w;
-                    c.height = h;
-                    const ctx = c.getContext('2d');
-                    ctx.fillStyle = '#ffffff';
-                    ctx.fillRect(0, 0, w, h);
-                    ctx.drawImage(rawImg, 0, 0, w, h);
-
-                    const resizedDataUrl = c.toDataURL('image/jpeg', 0.9);
-                    appState.targetImageDataUrl = resizedDataUrl;
-                    appState.targetImageAspect = w / h;
+                    const { dataUrl, aspect } = resizeImageToDataUrl(rawImg);
+                    appState.targetImageDataUrl = dataUrl;
+                    appState.targetImageAspect = aspect;
                     appState.targetImageName = file.name;
+                    appState.targetImageUrl = '';
+                    appState.targetMindUrl = '';
+                    appState.isLocalTarget = true;
+
+                    const urlInput = document.getElementById('target-url-input');
+                    if (urlInput) urlInput.value = '';
 
                     document.getElementById('active-marker-title').textContent = file.name;
                     renderMarkerPreviewCanvas();
                     updateStageMarkerPlane();
                     rebuildPreviewContent();
 
-                    await compileImageToMindTarget(resizedDataUrl);
+                    await compileImageToMindTarget(dataUrl);
                 };
                 rawImg.src = e.target.result;
             };
             reader.readAsDataURL(file);
+        }
+
+        /**
+         * Menerapkan URL publik Gambar Target (.jpg/.png) atau file .mind langsung
+         * agar dapat dibagikan via Link & QR Code lintas perangkat!
+         */
+        async function applyTargetUrl(explicitUrl = null, silent = false) {
+            const input = document.getElementById('target-url-input');
+            const resolved = resolvePublicUrl(explicitUrl !== null ? explicitUrl : (input ? input.value : ''));
+            if (!resolved) {
+                if (!silent) showToast('Masukkan URL gambar target atau file .mind yang valid.', 'error');
+                return false;
+            }
+            if (input && explicitUrl !== null) input.value = resolved;
+
+            const cleanName = resolved.split('/').pop().split('?')[0] || 'Target Publik';
+            const isMindFile = /\.mind(\?|#|$)/i.test(resolved);
+
+            if (isMindFile) {
+                if (appState.compiledMindBlobUrl && appState.compiledMindBlobUrl.startsWith('blob:')) {
+                    URL.revokeObjectURL(appState.compiledMindBlobUrl);
+                }
+                appState.targetMindUrl = resolved;
+                appState.targetImageUrl = '';
+                appState.compiledMindBlobUrl = resolved;
+                appState.targetImageName = cleanName;
+                appState.isLocalTarget = false;
+                selectMarkerType('image');
+                if (!silent) showToast(`File target "${cleanName}" siap di-scan & dibagikan!`, 'success');
+                return true;
+            }
+
+            // Jika berupa URL gambar (PNG/JPG/WEBP), muat & kompilasi otomatis
+            try {
+                const rawImg = await new Promise((resolve, reject) => {
+                    const im = new Image();
+                    im.crossOrigin = 'anonymous';
+                    im.onload = () => resolve(im);
+                    im.onerror = () => reject(new Error('Gagal memuat gambar (pastikan URL valid & mendukung CORS).'));
+                    im.src = resolved;
+                });
+
+                const { dataUrl, aspect } = resizeImageToDataUrl(rawImg);
+                appState.targetImageDataUrl = dataUrl;
+                appState.targetImageAspect = aspect;
+                appState.targetImageUrl = resolved;
+                appState.targetMindUrl = '';
+                appState.targetImageName = cleanName;
+                appState.isLocalTarget = false;
+
+                document.getElementById('active-marker-title').textContent = cleanName;
+                renderMarkerPreviewCanvas();
+                updateStageMarkerPlane();
+                rebuildPreviewContent();
+
+                await compileImageToMindTarget(dataUrl);
+                return true;
+            } catch (err) {
+                console.error('Target URL load error:', err);
+                if (!silent) showToast(err.message || 'Gagal memuat URL gambar target.', 'error');
+                return false;
+            }
         }
 
         async function compileImageToMindTarget(imageDataUrl) {
@@ -959,10 +1056,10 @@
             const barEl = document.getElementById('mind-compile-bar');
 
             appState.isCompilingMind = true;
-            compileBox.classList.remove('hidden');
-            labelEl.textContent = 'Memuat compiler MindAR...';
-            pctEl.textContent = '5%';
-            barEl.style.width = '5%';
+            if (compileBox) compileBox.classList.remove('hidden');
+            if (labelEl) labelEl.textContent = 'Memuat compiler MindAR...';
+            if (pctEl) pctEl.textContent = '5%';
+            if (barEl) barEl.style.width = '5%';
 
             try {
                 const CompilerClass = await getMindARCompilerClass();
@@ -974,41 +1071,44 @@
                     im.src = imageDataUrl;
                 });
 
-                labelEl.textContent = 'Menganalisis titik fitur gambar (tanpa bingkai)...';
+                if (labelEl) labelEl.textContent = 'Menganalisis titik fitur gambar (tanpa bingkai)...';
                 const compiler = new CompilerClass();
                 await compiler.compileImageTargets([imgEl], (progress) => {
                     const p = Math.min(99, Math.max(5, Math.round(progress)));
-                    pctEl.textContent = `${p}%`;
-                    barEl.style.width = `${p}%`;
+                    if (pctEl) pctEl.textContent = `${p}%`;
+                    if (barEl) barEl.style.width = `${p}%`;
                 });
 
                 const exportedBuffer = await compiler.exportData();
-                if (appState.compiledMindBlobUrl) URL.revokeObjectURL(appState.compiledMindBlobUrl);
+                if (appState.compiledMindBlobUrl && appState.compiledMindBlobUrl.startsWith('blob:')) {
+                    URL.revokeObjectURL(appState.compiledMindBlobUrl);
+                }
                 const mindBlob = new Blob([exportedBuffer], { type: 'application/octet-stream' });
                 appState.compiledMindBlobUrl = URL.createObjectURL(mindBlob);
                 appState.compiledMindBase64 = exportedBuffer.byteLength <= MAX_CLOUD_EMBED_BYTES
                     ? arrayBufferToBase64(exportedBuffer)
                     : null;
 
-                pctEl.textContent = '100%';
-                barEl.style.width = '100%';
-                labelEl.textContent = 'Gambar target siap di-scan tanpa bingkai!';
+                if (pctEl) pctEl.textContent = '100%';
+                if (barEl) barEl.style.width = '100%';
+                if (labelEl) labelEl.textContent = 'Gambar target siap di-scan tanpa bingkai!';
 
-                document.getElementById('btn-download-mind').classList.remove('hidden');
+                const mindBtn = document.getElementById('btn-download-mind');
+                if (mindBtn) mindBtn.classList.remove('hidden');
                 const qualityBadge = document.getElementById('marker-quality-badge');
                 if (qualityBadge) {
-                    qualityBadge.textContent = 'Siap Scan (Tanpa Bingkai)';
+                    qualityBadge.textContent = appState.isLocalTarget ? 'Siap Scan (Lokal)' : 'Siap Scan & Share';
                     qualityBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
                     qualityBadge.classList.remove('hidden');
                 }
 
                 showToast('Gambar target berhasil dikompilasi! Langsung klik Mulai AR.', 'success');
                 setTimeout(() => {
-                    compileBox.classList.add('hidden');
-                }, 1800);
+                    if (compileBox) compileBox.classList.add('hidden');
+                }, 1600);
             } catch (err) {
                 console.error('MindAR compile error:', err);
-                labelEl.textContent = 'Gagal mengompilasi gambar target.';
+                if (labelEl) labelEl.textContent = 'Gagal mengompilasi gambar target.';
                 showToast('Gagal memproses gambar target. Coba gambar lain atau periksa koneksi.', 'error');
             } finally {
                 appState.isCompilingMind = false;
@@ -1035,6 +1135,17 @@
                         ctx.drawImage(img, dx, dy, dw, dh);
                     };
                     img.src = appState.targetImageDataUrl;
+                } else if (appState.targetMindUrl) {
+                    ctx.fillStyle = '#1e1b4b';
+                    ctx.fillRect(16, 16, w - 32, h - 32);
+                    ctx.fillStyle = '#a5b4fc';
+                    ctx.font = '700 16px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('.MIND TARGET', w / 2, h / 2 - 8);
+                    ctx.fillStyle = '#818cf8';
+                    ctx.font = '400 11px Inter, sans-serif';
+                    ctx.fillText('Siap Scan Tanpa Bingkai', w / 2, h / 2 + 14);
                 } else {
                     ctx.fillStyle = '#27272a';
                     ctx.fillRect(16, 16, w - 32, h - 32);
@@ -1140,7 +1251,6 @@
             document.getElementById('asset-url-input').placeholder = meta.placeholder;
             document.getElementById('stage-type-badge').textContent = meta.label;
 
-            // Untuk Video: otomatis rata menempel (posY=0, rotX=0, rotY=0, autoRotate=false)
             if (type === 'video' && !preserveAsset) {
                 document.getElementById('ctrl-pos-y').value = 0;
                 document.getElementById('ctrl-rot-x').value = 0;
@@ -1153,6 +1263,17 @@
                 resetToDemoAsset(true);
             }
             rebuildPreviewContent();
+        }
+
+        function probeVideoAspectFromUrl(url) {
+            const probe = document.getElementById('studio-video-player');
+            if (!probe) return;
+            probe.onloadedmetadata = () => {
+                if (probe.videoWidth && probe.videoHeight) {
+                    appState.videoAspect = probe.videoWidth / probe.videoHeight;
+                    rebuildPreviewContent();
+                }
+            };
         }
 
         function handleAssetFileUpload(event) {
@@ -1174,13 +1295,7 @@
             document.getElementById('active-asset-name').textContent = file.name;
 
             if (appState.contentType === 'video') {
-                const probe = document.getElementById('studio-video-player');
-                probe.onloadedmetadata = () => {
-                    if (probe.videoWidth && probe.videoHeight) {
-                        appState.videoAspect = probe.videoWidth / probe.videoHeight;
-                        rebuildPreviewContent();
-                    }
-                };
+                probeVideoAspectFromUrl(blobUrl);
             }
 
             if (!appState.localAssetTooLarge) {
@@ -1197,25 +1312,25 @@
 
         function applyAssetUrl() {
             const input = document.getElementById('asset-url-input');
-            const url = (input.value || '').trim();
-            if (!url) {
-                showToast('Masukkan URL aset HTTPS terlebih dahulu.', 'error');
+            const resolved = resolvePublicUrl(input ? input.value : '');
+            if (!resolved) {
+                showToast('Masukkan URL aset HTTPS atau path relatif (mis. ./video.mp4).', 'error');
                 return;
             }
-            if (!/^https?:\/\//i.test(url)) {
-                showToast('URL harus diawali dengan https:// atau http://', 'error');
-                return;
-            }
+            if (input) input.value = resolved;
 
-            appState.assetUrl = url;
-            appState.assetName = url.split('/').pop().split('?')[0] || 'Aset URL Publik';
+            appState.assetUrl = resolved;
+            appState.assetName = resolved.split('/').pop().split('?')[0] || 'Aset URL Publik';
             appState.isLocalAsset = false;
             appState.localAssetDataUrl = null;
             appState.localAssetTooLarge = false;
 
             document.getElementById('active-asset-name').textContent = appState.assetName;
+            if (appState.contentType === 'video') {
+                probeVideoAspectFromUrl(resolved);
+            }
             rebuildPreviewContent();
-            showToast('URL aset diterapkan!', 'success');
+            showToast('URL aset diterapkan & siap dibagikan via QR!', 'success');
         }
 
         function resetToDemoAsset(silent = false) {
@@ -1446,12 +1561,6 @@
             }
         }
 
-        /**
-         * Membangun markup A-Frame konsisten di semua mode:
-         * - 'studio' & 'arjs': bidang target ada di XZ (menghadap +Y), jadi video datar = rotation="-90 0 0"
-         * - 'mindar': bidang target ada di XY (menghadap +Z), jadi video datar = rotation="0 0 0"
-         * Sehingga pada Rotasi X = 0°, video SELALU menempel rata & tegak lurus di semua mode!
-         */
         function buildContentMarkupForAFrame(mode = 'studio') {
             const type = appState.contentType;
             const url = appState.assetUrl;
@@ -1480,7 +1589,6 @@
                 let vHeight = 1.0 / asp;
 
                 if (isMindAR) {
-                    // Di MindAR, lebar gambar target selalu tepat 1.0 unit
                     vWidth = 1.0;
                     vHeight = 1.0 / asp;
                 } else if (isStudio) {
@@ -1492,7 +1600,6 @@
                     vHeight = vWidth / asp;
                 }
 
-                // Di MindAR (XY plane) 0 0 0 = rata menempel. Di Studio & AR.js (XZ plane) -90 0 0 = rata menempel!
                 const videoRot = isMindAR ? '0 0 0' : '-90 0 0';
 
                 if (url && vidEl) {
@@ -1560,7 +1667,6 @@
             if (!holder) return;
             const t = appState.transform;
 
-            // Video duduk rata tepat di atas bidang gambar target (y = 0.025 saat posY = 0)
             const previewY = appState.contentType === 'video'
                 ? (0.025 + Math.max(0, t.posY * 0.5))
                 : Math.max(0.38, t.posY + 0.35);
@@ -1588,8 +1694,8 @@
                     showToast('Tunggu sebentar, gambar target sedang dikompilasi...', 'info');
                     return;
                 }
-                if (!appState.compiledMindBlobUrl) {
-                    showToast('Unggah gambar target terlebih dahulu pada tab 1. Target!', 'error');
+                if (!appState.compiledMindBlobUrl && !appState.targetMindUrl) {
+                    showToast('Gambar target belum tersedia. Unggah gambar atau tempel URL target di tab 1. Target!', 'error');
                     switchEditorTab('marker');
                     return;
                 }
@@ -1612,10 +1718,10 @@
             appState.arActive = true;
             appState.arFlip180 = false;
             appState.is360Fullscreen = false;
+            document.documentElement.classList.add('ar-active');
             document.body.classList.add('ar-active');
             document.getElementById('ar-viewer-root').classList.remove('hidden');
 
-            // Update mini guide image
             const guideImg = document.getElementById('ar-guide-img');
             if (appState.markerType === 'image' && appState.targetImageDataUrl) {
                 guideImg.src = appState.targetImageDataUrl;
@@ -1624,7 +1730,6 @@
                 if (guideCanvas) guideImg.src = guideCanvas.toDataURL('image/png');
             }
 
-            // Update HUD buttons
             setARStatus(false);
             const isMedia = appState.contentType === 'video' || appState.contentType === 'audio';
             document.getElementById('ar-play-btn').classList.toggle('hidden', !isMedia);
@@ -1659,14 +1764,13 @@
             const container = document.getElementById('ar-scene-container');
             container.innerHTML = '';
 
+            const targetSrc = appState.compiledMindBlobUrl || appState.targetMindUrl;
             const t = appState.transform;
             const scaleStr = `${t.scale} ${t.scale} ${t.scale}`;
-            // Di MindAR, +Z adalah arah keluar dari permukaan gambar target
             const posZ = appState.contentType === 'video'
                 ? (0.005 + Math.max(0, t.posY * 0.35))
                 : Math.max(0.05, t.posY * 0.45);
             const posStr = `0 0 ${posZ.toFixed(3)}`;
-            // Pada XY plane MindAR, rotasi memutar rata di bidang gambar adalah sumbu Z (t.rotY)
             const rotStr = appState.contentType === 'video'
                 ? `${t.rotX} 0 ${t.rotY}`
                 : `${t.rotX} ${t.rotY} 0`;
@@ -1686,7 +1790,7 @@
             container.innerHTML = `
                 <a-scene
                     id="arforge-mind-scene"
-                    mindar-image="imageTargetSrc: ${appState.compiledMindBlobUrl}; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001;"
+                    mindar-image="imageTargetSrc: ${targetSrc}; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001;"
                     color-space="sRGB"
                     renderer="colorManagement: true, physicallyCorrectLights, antialias: true"
                     vr-mode-ui="enabled: false"
@@ -1901,6 +2005,7 @@
             document.getElementById('ar-loading-overlay').classList.add('hidden');
             document.getElementById('ar-viewer-root').classList.add('hidden');
             document.getElementById('ar-marker-guide').classList.add('hidden');
+            document.documentElement.classList.remove('ar-active');
             document.body.classList.remove('ar-active');
 
             setTimeout(() => {
@@ -1919,19 +2024,60 @@
 
             const payload = {
                 n: appState.projectName,
-                m: appState.markerType === 'image' ? 'hiro' : appState.markerType,
+                m: appState.markerType,
                 c: appState.contentType,
                 u: appState.isLocalAsset ? '' : appState.assetUrl,
                 t: appState.transform
             };
+
+            if (appState.markerType === 'image') {
+                if (appState.targetMindUrl) payload.tm = appState.targetMindUrl;
+                else if (appState.targetImageUrl) payload.ti = appState.targetImageUrl;
+            }
+            if (appState.contentType === 'video' && appState.videoAspect) {
+                payload.va = Number(appState.videoAspect.toFixed(3));
+            }
+
             const jsonStr = JSON.stringify(payload);
             const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
             return `${baseUrl}#ar=${encoded}`;
         }
 
+        function updateShareReadinessUI() {
+            const targetEl = document.getElementById('share-status-target');
+            const assetEl = document.getElementById('share-status-asset');
+            const helpEl = document.getElementById('share-local-help');
+            const isCloud = window.ARCloud && window.ARCloud.isCloudMode();
+
+            let needPublicUrl = false;
+
+            if (appState.markerType === 'image') {
+                if (appState.targetMindUrl || appState.targetImageUrl || (isCloud && appState.compiledMindBase64)) {
+                    targetEl.innerHTML = `<span class="text-emerald-400 font-semibold">✓ Target Gambar:</span> Siap dibagikan (${appState.targetImageName || 'URL Publik'})`;
+                } else {
+                    needPublicUrl = true;
+                    targetEl.innerHTML = `<span class="text-amber-400 font-semibold">⚠ Target Gambar:</span> Masih file lokal — belum bisa dibuka di HP lain`;
+                }
+            } else {
+                targetEl.innerHTML = `<span class="text-emerald-400 font-semibold">✓ Marker:</span> Preset ${appState.markerType.toUpperCase()} (Siap dibagikan)`;
+            }
+
+            if (!appState.assetUrl) {
+                assetEl.innerHTML = `<span class="text-emerald-400 font-semibold">✓ Konten AR:</span> Demo bawaan (Siap dibagikan)`;
+            } else if (!appState.isLocalAsset || (isCloud && !appState.localAssetTooLarge)) {
+                assetEl.innerHTML = `<span class="text-emerald-400 font-semibold">✓ Konten AR:</span> Siap dibagikan (${appState.assetName})`;
+            } else {
+                needPublicUrl = true;
+                assetEl.innerHTML = `<span class="text-amber-400 font-semibold">⚠ Konten AR:</span> "${appState.assetName}" masih file lokal — belum bisa dibuka di HP lain`;
+            }
+
+            if (helpEl) helpEl.classList.toggle('hidden', !needPublicUrl);
+        }
+
         function renderShareLinkAndQR() {
             const shareUrl = buildShareableUrl();
             document.getElementById('share-link-input').value = shareUrl;
+            updateShareReadinessUI();
 
             const badge = document.getElementById('share-cloud-badge');
             if (appState.activeProjectId) {
@@ -1971,8 +2117,6 @@
         function openShareModal() {
             document.getElementById('share-modal').classList.remove('hidden');
             document.getElementById('project-name-input').value = appState.projectName || 'Proyek AR Baru';
-            const showWarn = appState.isLocalAsset && !(window.ARCloud && window.ARCloud.isCloudMode() && !appState.localAssetTooLarge);
-            document.getElementById('share-local-warning').classList.toggle('hidden', !showWarn);
             renderShareLinkAndQR();
         }
 
@@ -2030,12 +2174,15 @@
                     name: appState.projectName,
                     markerType: appState.markerType,
                     targetImageDataUrl: appState.markerType === 'image' ? (appState.targetImageDataUrl || '') : '',
+                    targetImageUrl: appState.markerType === 'image' ? (appState.targetImageUrl || '') : '',
+                    targetMindUrl: appState.markerType === 'image' ? (appState.targetMindUrl || '') : '',
                     targetImageAspect: appState.targetImageAspect || 1,
                     targetImageName: appState.targetImageName || '',
                     compiledMindBase64: appState.markerType === 'image' ? (appState.compiledMindBase64 || '') : '',
                     contentType: appState.contentType,
                     assetUrl: savedAssetUrl,
                     assetName: appState.assetName,
+                    videoAspect: appState.videoAspect || (16 / 9),
                     transform: { ...appState.transform },
                     updatedAt: Date.now()
                 };
@@ -2155,19 +2302,55 @@
             });
         }
 
-        function applyLoadedCloudProject(proj, showLauncherModal = false) {
+        async function applyLoadedCloudProject(proj, showLauncherModal = false) {
             appState.activeProjectId = proj.id || null;
             appState.projectName = proj.name || 'Proyek AR';
+            if (proj.videoAspect) appState.videoAspect = proj.videoAspect;
 
-            if (proj.markerType === 'image' && proj.compiledMindBase64) {
-                appState.targetImageDataUrl = proj.targetImageDataUrl || null;
-                appState.targetImageAspect = proj.targetImageAspect || 1;
-                appState.targetImageName = proj.targetImageName || proj.name || 'Gambar Target';
-                appState.compiledMindBase64 = proj.compiledMindBase64;
-                if (appState.compiledMindBlobUrl) URL.revokeObjectURL(appState.compiledMindBlobUrl);
-                const bytes = base64ToUint8Array(proj.compiledMindBase64);
-                appState.compiledMindBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
-                selectMarkerType('image');
+            const startBtn = document.getElementById('shared-start-btn');
+            const startBtnText = document.getElementById('shared-start-btn-text');
+
+            if (showLauncherModal) {
+                const labelType = contentMeta[proj.contentType]?.label || 'Konten AR';
+                const mLabel = proj.markerType === 'image' ? 'GAMBAR BEBAS' : (proj.markerType || 'hiro').toUpperCase();
+                document.getElementById('shared-summary-text').textContent =
+                    `"${appState.projectName}" • Target: ${mLabel} • Konten: ${labelType}. Ketuk tombol di bawah untuk membuka kamera AR.`;
+                document.getElementById('shared-launcher-modal').classList.remove('hidden');
+            }
+
+            if (proj.markerType === 'image') {
+                if (proj.targetMindUrl) {
+                    await applyTargetUrl(proj.targetMindUrl, true);
+                } else if (proj.compiledMindBase64) {
+                    appState.targetImageDataUrl = proj.targetImageDataUrl || null;
+                    appState.targetImageUrl = proj.targetImageUrl || '';
+                    appState.targetImageAspect = proj.targetImageAspect || 1;
+                    appState.targetImageName = proj.targetImageName || proj.name || 'Gambar Target';
+                    appState.compiledMindBase64 = proj.compiledMindBase64;
+                    appState.isLocalTarget = !proj.targetImageUrl;
+                    if (appState.compiledMindBlobUrl && appState.compiledMindBlobUrl.startsWith('blob:')) {
+                        URL.revokeObjectURL(appState.compiledMindBlobUrl);
+                    }
+                    const bytes = base64ToUint8Array(proj.compiledMindBase64);
+                    appState.compiledMindBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+                    selectMarkerType('image');
+                } else if (proj.targetImageUrl) {
+                    if (showLauncherModal && startBtn && startBtnText) {
+                        startBtn.disabled = true;
+                        startBtnText.textContent = 'Menyiapkan Gambar Target...';
+                    }
+                    await applyTargetUrl(proj.targetImageUrl, true);
+                    if (showLauncherModal && startBtn && startBtnText) {
+                        startBtn.disabled = false;
+                        startBtnText.textContent = 'Buka Kamera AR Sekarang';
+                    }
+                } else {
+                    selectMarkerType('image');
+                    if (showLauncherModal) {
+                        document.getElementById('shared-summary-text').textContent =
+                            'Tautan ini dibuat dari gambar target lokal yang belum memiliki URL publik. Tempel URL gambar target/file .mind terlebih dahulu di Studio sebelum dibagikan.';
+                    }
+                }
             } else {
                 selectMarkerType(proj.markerType === 'kanji' ? 'kanji' : 'hiro');
             }
@@ -2175,13 +2358,16 @@
             selectContentType(proj.contentType || '3d', true);
             if (proj.assetUrl) {
                 appState.assetUrl = proj.assetUrl;
-                appState.assetName = proj.assetName || 'Aset Tersimpan';
+                appState.assetName = proj.assetName || (proj.assetUrl.split('/').pop().split('?')[0] || 'Aset Tersimpan');
                 const isEmbedded = proj.assetUrl.startsWith('data:');
                 appState.isLocalAsset = isEmbedded;
                 appState.localAssetDataUrl = isEmbedded ? proj.assetUrl : null;
                 appState.localAssetTooLarge = false;
                 document.getElementById('asset-url-input').value = isEmbedded ? '' : proj.assetUrl;
                 document.getElementById('active-asset-name').textContent = appState.assetName;
+                if (appState.contentType === 'video') {
+                    probeVideoAspectFromUrl(proj.assetUrl);
+                }
             } else {
                 const meta = contentMeta[appState.contentType];
                 appState.assetUrl = '';
@@ -2202,14 +2388,6 @@
             }
 
             rebuildPreviewContent();
-
-            if (showLauncherModal) {
-                const labelType = contentMeta[appState.contentType]?.label || 'Konten AR';
-                const mLabel = appState.markerType === 'image' ? 'GAMBAR BEBAS' : appState.markerType.toUpperCase();
-                document.getElementById('shared-summary-text').textContent =
-                    `"${appState.projectName}" • Target: ${mLabel} • Konten: ${labelType}. Ketuk tombol di bawah untuk membuka kamera AR.`;
-                document.getElementById('shared-launcher-modal').classList.remove('hidden');
-            }
         }
 
         function startFromSharedLink() {
@@ -2241,7 +2419,7 @@
                 if (window.ARCloud && window.ARCloud.isReady()) {
                     try {
                         const proj = await window.ARCloud.getProjectById(projectId);
-                        if (proj) applyLoadedCloudProject(proj, true);
+                        if (proj) await applyLoadedCloudProject(proj, true);
                         else showToast('Proyek AR pada tautan tidak ditemukan.', 'error');
                     } catch (err) {
                         showToast('Gagal memuat proyek AR dari cloud.', 'error');
@@ -2255,12 +2433,15 @@
                     const encoded = hash.replace('#ar=', '');
                     const decoded = decodeURIComponent(escape(atob(encoded)));
                     const data = JSON.parse(decoded);
-                    applyLoadedCloudProject({
+                    await applyLoadedCloudProject({
                         name: data.n || 'Pengalaman AR',
                         markerType: data.m || 'hiro',
+                        targetImageUrl: data.ti || '',
+                        targetMindUrl: data.tm || '',
                         contentType: data.c || '3d',
                         assetUrl: data.u || '',
-                        assetName: data.u ? (data.u.split('/').pop() || 'Aset Tautan') : '',
+                        assetName: data.u ? (data.u.split('/').pop().split('?')[0] || 'Aset Tautan') : '',
+                        videoAspect: data.va || (16 / 9),
                         transform: data.t || appState.transform
                     }, true);
                 } catch (err) {
